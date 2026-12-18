@@ -1,0 +1,567 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #111115;
+  color: #ededf1;
+  font: 14px/1.55 system-ui;
+  color-scheme: dark;
+}
+header,
+nav,
+.row,
+strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+header,
+nav {
+  height: 60px;
+  padding: 0 16px;
+  border-bottom: 1px solid #2a2a31;
+}
+strong {
+  letter-spacing: 2px;
+  margin-right: 15px;
+}
+i {
+  flex: 1;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #35353f;
+  background: #202027;
+  border-radius: 8px;
+  padding: 7px 11px;
+  max-width: 100%;
+}
+button,
+select {
+  cursor: pointer;
+  font-size: 13px;
+  white-space: nowrap;
+}
+button:hover,
+.on {
+  background: #33333e;
+  color: white;
+}
+button:focus-visible,
+input:focus,
+textarea:focus {
+  outline: 2px solid #ac97ff;
+}
+.prime {
+  background: #8054ec;
+  color: white;
+  border-color: #987afa;
+  font-weight: 600;
+}
+.prime:hover {
+  background: #7041dd;
+}
+main {
+  display: grid;
+  grid-template-columns: clamp(310px, 26vw, 395px) 1fr;
+  height: calc(100dvh - 60px);
+}
+aside,
+#work,
+#chat,
+#code {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+aside {
+  border-right: 1px solid #303037;
+}
+nav {
+  height: 54px;
+  flex: none;
+  gap: 3px;
+  background: #16161b;
+}
+nav button,
+select {
+  background: transparent;
+  border: 0;
+  color: #afafbd;
+}
+option {
+  background: #222;
+}
+#stage {
+  flex: 1;
+  min-height: 0;
+  padding: 18px;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(#36363e 0.75px, transparent 1px) 0 0/15px 15px,
+    #1c1c22;
+  overflow: hidden;
+  grid-template: 100%/100%;
+}
+iframe {
+  border: none;
+  border-radius: 10px;
+  background: white;
+  width: 100%;
+  height: 100%;
+  transform-origin: center;
+}
+#chat,
+#code {
+  flex: 1;
+}
+article,
+#edit,
+#code,
+dialog {
+  padding: 19px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+article {
+  flex: 1;
+}
+small,
+#status,
+label {
+  color: #aaaab8;
+  font-size: 12px;
+}
+h3 {
+  margin: 9px 0;
+  font-size: 17px;
+}
+p {
+  color: #c1c1ce;
+}
+b {
+  color: #bcabff;
+}
+.bubble,
+#compose,
+dialog {
+  background: #1c1c23;
+  border: 1px solid #35353f;
+  border-radius: 15px;
+  padding: 15px;
+}
+.bubble {
+  margin: 12px 0 22px 18px;
+}
+#compose {
+  margin: 14px;
+  padding: 9px;
+}
+textarea,
+input {
+  width: 100%;
+}
+textarea {
+  resize: vertical;
+  min-height: 86px;
+}
+#q {
+  background: none;
+  border: none;
+  resize: none;
+}
+#compose select {
+  font-size: 12px;
+  padding: 6px;
+}
+#compose button {
+  font-size: 18px;
+  padding: 3px 12px;
+}
+#feed button,
+#edit button,
+dialog button {
+  margin: 3px;
+}
+label {
+  display: block;
+  margin: 9px 0;
+}
+label input,
+label textarea {
+  display: block;
+  font-size: 14px;
+  color: white;
+}
+dialog {
+  width: min(550px, 94vw);
+  padding: 24px;
+}
+dialog::backdrop {
+  background: #06060ac7;
+}
+#code textarea {
+  flex: 1;
+  font: 14px/1.6 monospace;
+  white-space: pre;
+}
+#code .row,
+.wrap {
+  flex-wrap: wrap;
+}
+hr {
+  border: 0;
+  border-top: 1px solid #393940;
+  margin: 18px 0;
+}
+#projects {
+  max-width: 27vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mobile,
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 800px) {
+  .mobile {
+    display: block !important;
+  }
+  main {
+    display: block;
+    height: calc(100dvh - 92px);
+  }
+  aside,
+  #work {
+    height: 100%;
+  }
+  body:not(.studio) aside,
+  .studio #work {
+    display: none;
+  }
+  header {
+    height: 92px;
+    flex-wrap: wrap;
+    padding: 6px;
+    gap: 4px;
+  }
+  header i {
+    flex-basis: 100%;
+    height: 0;
+  }
+  header button,
+  nav button,
+  select {
+    font-size: 12px;
+    padding: 6px;
+  }
+  #projects {
+    max-width: 38vw;
+  }
+  strong {
+    margin: 0;
+    font-size: 12px;
+  }
+  nav {
+    padding: 4px;
+    overflow: auto;
+  }
+  #stage {
+    padding: 5px;
+  }
+  #status {
+    font-size: 10px;
+  }
+}
+body {
+  background: #121417;
+  color: #f3f3f0;
+}
+header,
+nav {
+  background: #17191d;
+  border-color: #303236;
+}
+.prime,
+.prime:hover {
+  background: #d4f69b;
+  color: #192411;
+  border-color: #daf6a7;
+  font-weight: 650;
+}
+.prime:hover {
+  background: #bde47c;
+}
+b,
+.on,
+#plans {
+  color: #d4f69b;
+}
+strong svg path {
+  fill: #d4f69b;
+}
+#compose {
+  background: #1c1f22;
+  border-color: #3a4044;
+  box-shadow: 0 6px 22px #0002;
+}
+#compose:focus-within {
+  border-color: #9dbb73;
+}
+#q:focus {
+  outline: 0;
+}
+#q {
+  font-size: 15px;
+  min-height: 107px;
+}
+#stage {
+  background: #232629;
+}
+#feed p {
+  line-height: 1.65;
+}
+.bubble {
+  background: #25292d;
+  border: 0;
+  border-radius: 16px 16px 3px 16px;
+}
+button,
+.provider {
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+button:active {
+  transform: scale(0.97);
+}
+button:focus-visible,
+input:focus,
+textarea:focus {
+  outline-color: #c6ed8a;
+}
+dialog {
+  width: min(590px, 95vw);
+  max-height: 90dvh;
+  background: #1b1e21;
+  border: 1px solid #43464b;
+  border-radius: 22px;
+  padding: 26px;
+  box-shadow: 0 20px 90px #0009;
+}
+dialog::backdrop {
+  background: #08090bc2;
+  backdrop-filter: blur(5px);
+}
+dialog h3 {
+  font-size: 25px;
+  letter-spacing: -0.7px;
+  line-height: 1.2;
+  margin: 14px 0 22px;
+}
+dialog label {
+  color: #ccd1d4;
+  font-weight: 500;
+  font-size: 13px;
+}
+dialog textarea,
+dialog input,
+dialog select {
+  background: #111416;
+  border: 1px solid #383e42;
+  padding: 12px;
+  margin-top: 6px;
+  border-radius: 10px;
+  font-weight: 400;
+}
+dialog button {
+  padding: 10px 16px;
+}
+dialog summary {
+  cursor: pointer;
+  color: #d4f69b;
+}
+dialog details {
+  margin: 16px 0;
+}
+dialog #options,
+.tiers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#options select {
+  width: 100%;
+}
+.tiers section {
+  line-height: 1.9;
+  background: #24282b;
+  border: 1px solid #3c4346;
+  padding: 16px;
+  border-radius: 15px;
+  font-size: 13px;
+}
+.tiers section:first-child {
+  border-color: #adce78;
+}
+.tiers h2 {
+  margin: 6px 0;
+  font-size: 21px;
+}
+.provider {
+  display: block;
+  text-align: center;
+  background: #282d30;
+  width: 100%;
+  padding: 13px;
+  color: white;
+  text-decoration: none;
+  border-radius: 10px;
+  margin: 10px 0;
+}
+.provider:disabled {
+  color: #acb1b5;
+  cursor: default;
+}
+.provider:hover {
+  background: #33383d;
+}
+#progress {
+  color: #d4f69b;
+}
+#login {
+  max-width: 125px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 970px) {
+  #status {
+    display: none;
+  }
+  header {
+    gap: 3px;
+  }
+  #projects {
+    max-width: 18vw;
+  }
+}
+@media (max-width: 800px) {
+  header {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: 36px 36px;
+  }
+  header strong {
+    grid-column: span 2;
+  }
+  #projects {
+    max-width: 100%;
+    grid-column: span 2;
+  }
+  header i {
+    display: none;
+  }
+  header button {
+    min-width: 0;
+  }
+  header button:last-child {
+    grid-column: span 2;
+  }
+  #login {
+    font-size: 11px;
+  }
+  dialog {
+    padding: 17px;
+  }
+  .tiers {
+    grid-template-columns: 1fr;
+  }
+  #options label {
+    min-width: 0;
+  }
+  #work nav {
+    overflow: auto;
+  }
+  #plans {
+    padding-inline: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+#progress:not(:empty) {
+  margin: 8px 15px;
+  padding: 12px;
+  border-left: 2px solid #c4e897;
+  background: #202725;
+  font-size: 13px;
+}
+#feed .bubble {
+  white-space: pre-wrap;
+  margin: 22px 0 12px 26px;
+}
+#feed small {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+#feed h3 {
+  font-size: 22px;
+  line-height: 1.22;
+  letter-spacing: -0.04em;
+  margin: 26px 0 10px;
+}
+#feed p {
+  margin: 7px 0 15px;
+}
+#feed .hints button {
+  background: none;
+  border-radius: 20px;
+  font-size: 12px;
+}
+#compose .row {
+  gap: 2px;
+}
+#compose select {
+  max-width: 44%;
+}
+#feed {
+  overflow-anchor: none;
+}
+
+#feed > .row:first-child {
+  position: sticky;
+  top: -19px;
+  z-index: 2;
+  background: #121417;
+  padding: 8px 0;
+  border-bottom: 1px solid #303236;
+}
+#connect input[type="checkbox"] {
+  display: inline;
+  width: auto;
+  accent-color: #d4f69b;
+}
+#connect fieldset {
+  border: 1px solid #46494c;
+  border-radius: 12px;
+}
+#connect > label {
+  font-size: 15px;
+  color: white;
+}
+#releaseStatus {
+  color: #d4f69b;
+}
+#confirm {
+  overflow-wrap: anywhere;
+}

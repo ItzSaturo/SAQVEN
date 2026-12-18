@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>SAQVEN Generate • Website studio</title
+  ><link rel="stylesheet" href="/welcome.css" />
+  <div id="splash" aria-hidden="true">
+    <div>
+      <svg viewBox="0 0 30 30">
+        <path d="M1 15 11 2H29L23 10H14L10 15Z" />
+        <path d="M29 15 19 28H1L7 20H16L20 15Z" /></svg
+      >SAQVEN<small>GENERATE</small>
+    </div>
+  </div>
+  <nav>
+    <a href="/" class="brand"
+      ><svg viewBox="0 0 30 30">
+        <path d="M1 15 11 2H29L23 10H14L10 15ZM29 15 19 28H1L7 20H16L20 15Z" />
+      </svg>
+      SAQVEN</a
+    ><a href="#plans">Pricing</a><a href="/studio#login" id="login">Sign in</a
+    ><a class="cta" href="/studio">Open Studio ↗</a>
+  </nav>
+  <main>
+    <div class="hero">
+      <div>
+        <small>SAQVEN &nbsp; / &nbsp; GENERATE</small>
+        <h1>From an idea<br />to <em>your site.</em></h1>
+        <p>
+          Describe your website in a sentence. Get a two-page draft, click to
+          edit it and keep the code.
+        </p>
+        <form id="prompt">
+          <textarea
+            aria-label="Describe your website"
+            required
+            maxlength="2000"
+            placeholder="A warm bakery called Flour with a pastry menu…"
+          ></textarea>
+          <div>
+            <span id="availability">Checking studio…</span
+            ><button>Generate ↗</button>
+          </div>
+        </form>
+        <div class="chips">
+          <button>Bakery</button><button>Portfolio</button
+          ><button>Travel</button><button>Grocery</button>
+        </div>
+      </div>
+      <div class="visual">
+        <div class="mock">
+          <div class="bar">
+            ● ● ● &nbsp; &nbsp; &nbsp; &nbsp; Altura &nbsp; / &nbsp; Home
+          </div>
+          <div class="scene">
+            <span>Altura</span>
+            <div>
+              <small>PATAGONIA &nbsp; / &nbsp; FIELD NOTES</small>
+              <h2>Beyond<br />the map.</h2>
+              <a href="/studio">Explore the editor ↗</a>
+            </div>
+          </div>
+        </div>
+        <div class="pointer">↖ Edit heading</div>
+        <div class="swatches"><u></u><u></u><u></u><u></u></div>
+      </div>
+    </div>
+    <div class="grid">
+      <section>
+        <small>01 / DESCRIBE</small>
+        <h3>Start small.</h3>
+        <p>
+          Type one sentence and keep chatting to refine it. Use local drafts for
+          free or Workers AI when connected.
+        </p>
+      </section>
+      <section>
+        <small>02 / DESIGN</small>
+        <h3>Click to change.</h3>
+        <p>
+          Select a title, image or button. Adjust the design and undo changes
+          whenever you need.
+        </p>
+      </section>
+      <section>
+        <small>03 / EXPORT</small>
+        <h3>Take it with you.</h3>
+        <p>
+          Preview on mobile and desktop. Export a ZIP with the pages, styles and
+          pictures for your host.
+        </p>
+      </section>
+    </div>
+    <div id="plans">
+      <small id="region">MONTHLY PLANS</small>
+      <h2>Start for free.</h2>
+      <p>
+        Paid plans are proposed monthly rates. Hosting and domains may cost
+        extra.
+      </p>
+      <div class="grid" id="regional" aria-live="polite">Loading plans…</div>
+    </div>
+    <footer>
+      <a href="/studio#login">Log in</a
+      ><a href="/studio#login">Sign up free ↗</a>
+      <p>
+        Projects are stored in this browser. We count visits with a 30-day
+        browser cookie and respect Do Not Track.
+      </p>
+    </footer>
+  </main>
+  <script src="/pricing.js"></script>
+  <script>
+    fetch("/api/visit", { method: "POST" }).catch(() => {});
+    fetch("/api/account")
+      .then((r) => r.json())
+      .then((a) => {
+        document.querySelector("#availability").textContent =
+          a.ai && (a.user || a.local)
+            ? "Workers AI configured"
+            : "Local draft • free";
+        if (a.user) document.querySelector("#login").textContent = "Account";
+      })
+      .catch(
+        () =>
+          (document.querySelector("#availability").textContent =
+            "Server unavailable"),
+      );
+    const text = document.querySelector("textarea");
+    text.onkeydown = (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        text.form.requestSubmit();
+      }
+    };
+    document.querySelectorAll(".chips button").forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          text.value = [
+            "A warm bakery called Flour with a pastry menu",
+            "A minimal photography portfolio for Mira",
+            "A mountain travel site called Altura",
+            "A grocery shop called Green Basket",
+          ][i];
+          text.focus();
+        }),
+    );
+    document.querySelector("#prompt").onsubmit = (e) => {
+      e.preventDefault();
+      if (!text.value.trim()) return text.focus();
+      sessionStorage.setItem("saqven-brief", text.value.trim());
+      location.assign("/studio#new");
+    };
+    if (sessionStorage.intro) document.querySelector("#splash").remove();
+    sessionStorage.intro = "seen";
+  </script>
+</html>

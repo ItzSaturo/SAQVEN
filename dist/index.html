@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><link rel="icon" href="data:," /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>SAQVEN Studio</title
+  ><link rel="stylesheet" href="ui.css" />
+  <header>
+    <strong
+      onclick="location.assign('/')"
+      title="Back to home"
+      style="cursor: pointer"
+      ><svg width="26" height="26" viewBox="0 0 30 30">
+        <path
+          fill="#ac93ff"
+          d="M1 15 11 2H29L23 10H14L10 15ZM29 15 19 28H1L7 20H16L20 15Z"
+        /></svg
+      >SAQVEN</strong
+    ><button id="projects"></button><span id="status"></span
+    ><button id="plans" onclick="plans()">Free</button
+    ><button id="login" onclick="profile()">Sign in</button><i></i
+    ><button onclick="step(-1)" title="Undo">↶</button
+    ><button onclick="step(1)" title="Redo">↷</button
+    ><button onclick="versions()">History</button
+    ><button onclick="pack()">↓ Export</button
+    ><button class="prime" onclick="publish()">Publish ↗</button>
+  </header>
+  <main>
+    <aside>
+      <nav>
+        <button id="assistant" onclick="tab(false)">✦ Chat</button
+        ><button
+          title="Start a separate project"
+          aria-label="New site"
+          onclick="newIntent=false;newChat()"
+        >
+          ＋</button
+        ><button id="design" onclick="tab(true)">☷ Design</button
+        ><button class="mobile" onclick="mobile(false)">Preview →</button>
+      </nav>
+      <section id="chat">
+        <article id="feed"></article>
+        <div id="progress" role="status"></div>
+        <div id="compose">
+          <textarea
+            id="q"
+            placeholder="Describe a new website or a change…"
+            maxlength="2000"
+          ></textarea>
+          <div class="row">
+            <select id="mode" aria-label="Prompt mode">
+              <option>Auto</option>
+              <option>Guided</option></select
+            ><select id="engine" aria-label="Engine">
+              <option>Local rules</option>
+              <option>Workers AI</option></select
+            ><i></i
+            ><button
+              class="prime"
+              id="send"
+              onclick="sendChat()"
+              aria-label="Send"
+            >
+              ↑</button
+            ><button hidden id="stop" onclick="requestController.abort()">
+              Stop
+            </button>
+          </div>
+        </div>
+      </section>
+      <section id="edit" hidden></section>
+    </aside>
+    <div id="work">
+      <nav>
+        <button onclick="mobile(true)" class="mobile">Studio</button
+        ><button id="pv" onclick="view(false)">Preview</button
+        ><button id="pick" onclick="picking=!picking;view(false)">
+          Edit on</button
+        ><button id="cv" onclick="view(true)">Code</button
+        ><select id="page" aria-label="Page"></select
+        ><i></i
+        ><select id="device" aria-label="Device">
+          <option value="0">Desktop</option>
+          <option value="768">Tablet</option>
+          <option value="390">Phone</option></select
+        ><button onclick="render()" title="Refresh">↻</button
+        ><button
+          onclick="document.fullscreenElement?document.exitFullscreen():$('work').requestFullscreen()"
+          title="Fullscreen"
+        >
+          ⛶
+        </button>
+      </nav>
+      <div id="stage">
+        <iframe title="Website preview" sandbox="allow-scripts"></iframe>
+      </div>
+      <div id="code" hidden></div>
+    </div>
+  </main>
+  <dialog id="modal"></dialog>
+  <script src="zip.js"></script>
+  <script src="market.js"></script>
+  <script src="site.js"></script>
+  <script src="draft.js"></script>
+  <script src="pricing.js"></script>
+  <script src="passkeys.js"></script><script src="studio.js"></script>
+  <script src="chat.js"></script>
+  <script src="release.js"></script>
+  <script src="app.js"></script>
+</html>

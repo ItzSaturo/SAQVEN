@@ -1,0 +1,128 @@
+let account = { enabled: [], user: null },
+  audioContext;
+function chime() {
+  if (localStorage.sound !== "yes" || !window.AudioContext) return;
+  try {
+    audioContext ??= new AudioContext();
+    let c = audioContext;
+    for (let [freq, delay] of [
+      [523, 0],
+      [784, 0.067],
+    ]) {
+      let o = c.createOscillator(),
+        g = c.createGain(),
+        t = c.currentTime + delay;
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.033, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.23);
+      o.connect(g).connect(c.destination);
+      o.start(t);
+      o.stop(t + 0.25);
+    }
+  } catch {}
+}
+async function plans() {
+  const region = await currencyReady;
+  dialog(
+    "Monthly plans · " + region.unit,
+    "<div class=tiers>" +
+      offerCards(region) +
+      "</div><p>Paid plans are estimates. No checkout or charge.</p>",
+  );
+}
+function profile() {
+  let u = account.user;
+  dialog(
+    u ? "Your workspace" : "Sign in or create an account",
+    `<p>${u ? esc(u.name) + " · " + esc(u.provider) : "Your first sign-in creates a Free account. Projects stay in this browser. Back up guest projects before switching workspaces."}</p>` +
+      (u
+        ? '<form action="/auth/logout" method="post"><button>Sign out</button></form>'
+        : '<button class=provider id=passlogin>Sign in with a passkey</button><button class=provider id=passcreate>Create account with a passkey</button><p id=passmsg role=status>Save your passkey securely. Losing it can prevent access.</p>'+["Google", "GitHub"]
+            .map((n) =>
+              account.enabled.includes(n.toLowerCase())
+                ? '<a class=provider href="/auth/' +
+                  n.toLowerCase() +
+                  '/start">Continue with ' +
+                  n +
+                  " →</a>"
+                : "",
+            )
+            .join("")) +
+      `<hr><div class=row><b>Free workspace</b><i></i><button onclick="plans()">View plans</button></div><div class=row>Studio sounds<i></i><button id=audio></button></div><p>AI connection · ${account.ai ? "Configured" : "Unavailable"}</p>`,
+  );
+  if(!u){
+for(const [id,kind] of [['passcreate','register'],['passlogin','login']]){
+$(id).onclick=async()=>{
+const msg=$('passmsg')
+const post=async response=>{const r=await fetch('/auth/passkey',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,response})});if(!r.ok)throw Error();return r.json()}
+try{
+msg.textContent='Follow your device prompt…'
+const optionsJSON=await post()
+const action=kind==='register'?'startRegistration':'startAuthentication'
+const credential=await SimpleWebAuthnBrowser[action]({optionsJSON})
+await post(credential)
+location.replace('/studio')
+}catch(e){msg.textContent='Passkey sign-in did not finish. Use the same site address and a supported browser with a screen lock.'}
+}}}
+  function soundLabel() {
+    $("audio").textContent = localStorage.sound === "yes" ? "On" : "Off";
+  }
+  soundLabel();
+  $("audio").onclick = () => {
+    localStorage.sound = localStorage.sound === "yes" ? "no" : "yes";
+    soundLabel();
+    chime();
+  };
+}
+async function init() {
+  try {
+    let r = await fetch("/api/account", { cache: "no-store" });
+    if (!r.ok) throw Error();
+    account = await r.json();
+  } catch {
+    return fail(
+      "Account service unavailable. Start the included server and reload.",
+    );
+  }
+  $("login").textContent = account.user?.name.slice(0, 12) || "Sign in";
+  fetch("/api/visit", { method: "POST" }).catch(() => {});
+  if (account.ai && (account.local || account.user))
+    $("engine").selectedIndex = 1;
+  else
+    $("engine").options[1].textContent = account.ai
+      ? "AI · sign in"
+      : "AI · setup needed";
+  openStorage(account.user?.id || "local");
+  if (location.hash === "#auth-error") {
+    history.replaceState(null, "", "/");
+    setTimeout(
+      () => fail("Sign-in was cancelled or expired. Try signing in again."),
+      500,
+    );
+  }
+}
+function question(title, value, action) {
+  return new Promise((resolve) => {
+    dialog(
+      title,
+      (value === null
+        ? ""
+        : '<input maxlength=120 id=answer value="' + esc(value) + '">') +
+        '<div class=row><button onclick="D.close()">Cancel</button><button class=prime id=okay>' +
+        action +
+        "</button></div>",
+    );
+    D.addEventListener("close", () => resolve(null), { once: true });
+    $("okay").onclick = () => {
+      resolve(value === null ? true : $("answer").value);
+      D.close();
+    };
+    if ($("answer")) {
+      $("answer").select();
+      $("answer").onkeydown = (e) => {
+        if (e.key === "Enter" && !e.isComposing) $("okay").click();
+      };
+    }
+  });
+}

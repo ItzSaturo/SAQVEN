@@ -1,0 +1,23 @@
+{
+  "name": "saqven-studio",
+  "version": "7.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node tests/ai.mjs && node tests/accounts.mjs && node tests/release.mjs && node tests/worker.mjs",
+    "build": "node --check dist/app.js && node --check dist/site.js && node --check server.mjs && node --check ai.mjs && node --check release.mjs && node --check dist/release.js && node --check worker.mjs",
+    "publish-online": "node deploy.mjs",
+    "check:cloudflare": "wrangler deploy --dry-run"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  },
+  "dependencies": {
+    "@simplewebauthn/browser": "14.2.0",
+    "@simplewebauthn/server": "14.2.1"
+  }
+}

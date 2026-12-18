@@ -1,0 +1,383 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #101314;
+  color: #f8f8f1;
+  font: 16px/1.55 system-ui;
+}
+main,
+nav {
+  width: min(1210px, 91%);
+  margin: auto;
+}
+nav,
+.brand,
+footer,
+#prompt div {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+nav {
+  padding: 24px 0;
+  border-bottom: 1px solid #333838;
+}
+.brand,
+nav > a:first-child {
+  margin-right: auto;
+  font-weight: 750;
+  letter-spacing: 2px;
+  gap: 10px;
+}
+svg {
+  width: 32px;
+  fill: #d4f69b;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 550;
+  font-size: 15px;
+}
+a:hover {
+  text-decoration: underline;
+}
+button,
+.cta {
+  display: inline-block;
+  padding: 12px 19px;
+  background: #d4f69b;
+  color: #15200f;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+  font: 600 15px system-ui;
+}
+button:hover,
+.cta:hover {
+  background: #e3ffbe;
+  text-decoration: none;
+}
+small,
+em {
+  color: #d4f69b;
+}
+small {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  font-weight: 650;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 7%;
+  padding: 85px 0 105px;
+}
+h1,
+h2,
+h3 {
+  letter-spacing: -0.055em;
+  line-height: 1.03;
+  margin: 22px 0;
+}
+h1 {
+  font-size: clamp(50px, 6.5vw, 94px);
+  font-weight: 550;
+}
+em {
+  font-family: Georgia;
+  font-weight: 400;
+}
+h2 {
+  font-size: clamp(42px, 5vw, 74px);
+}
+h3 {
+  font-size: 32px;
+}
+p {
+  color: #b5bcbd;
+  max-width: 48ch;
+}
+.hero p {
+  font-size: 18px;
+}
+form {
+  max-width: 550px;
+}
+#prompt {
+  border: 1px solid #485052;
+  background: #1d2122;
+  border-radius: 20px;
+  padding: 14px;
+  margin: 30px 0 14px;
+}
+textarea,
+input {
+  font: inherit;
+  width: 100%;
+  color: white;
+  background: none;
+  border: 0;
+  padding: 6px;
+  resize: vertical;
+  min-height: 74px;
+}
+textarea:focus {
+  outline: none;
+}
+#prompt:focus-within,
+input:focus {
+  outline: 2px solid #d4f69b;
+}
+#prompt div {
+  justify-content: space-between;
+  color: #c0c7c5;
+  font-size: 13px;
+}
+.chips button {
+  font-size: 13px;
+  font-weight: 450;
+  padding: 7px 14px;
+  border: 1px solid #414647;
+  background: none;
+  color: #d3d6d8;
+  border-radius: 30px;
+  margin-right: 6px;
+}
+.chips button:hover {
+  background: #2a3030;
+}
+.visual {
+  position: relative;
+}
+.mock {
+  background: #292f31;
+  border-radius: 19px;
+  padding: 0 9px 9px;
+  box-shadow: 0 28px 70px #0006;
+  transform: rotate(2deg);
+  border: 1px solid #4a5252;
+}
+.bar {
+  padding: 10px;
+  font-size: 12px;
+  color: #bbc5c8;
+}
+.scene {
+  background:
+    linear-gradient(30deg, #071615ba, transparent 75%),
+    url("/andes.webp") 59% center/cover;
+  min-height: clamp(400px, 36vw, 510px);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 6%;
+}
+.scene span,
+.scene h2 {
+  font-family: Georgia;
+  font-weight: 400;
+}
+.scene span {
+  font-size: 25px;
+}
+.scene a {
+  display: inline-block;
+  padding: 10px 18px;
+  background: white;
+  color: #192724;
+  border-radius: 28px;
+  font-size: 13px;
+}
+.scene small {
+  font-size: 10px;
+  color: white;
+}
+.pointer,
+.swatches {
+  position: absolute;
+  padding: 10px 14px;
+  border-radius: 10px;
+  box-shadow: 0 10px 34px #0005;
+}
+.pointer {
+  right: 7%;
+  bottom: 25%;
+  background: #d4f69b;
+  color: #182411;
+  font-size: 14px;
+  font-weight: 600;
+}
+.swatches {
+  display: flex;
+  gap: 8px;
+  bottom: -28px;
+  left: 10%;
+  background: #323638;
+}
+u {
+  width: 24px;
+  height: 24px;
+  background: #ffb26c;
+  border-radius: 5px;
+}
+u:nth-child(2) {
+  background: #e4ecdd;
+}
+u:nth-child(3) {
+  background: #257e79;
+}
+u:last-child {
+  background: #18272d;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+}
+section {
+  border: 1px solid #353c3c;
+  background: #191d1e;
+  border-radius: 18px;
+  padding: 28px;
+}
+#plans {
+  padding: 95px 0;
+}
+footer {
+  border-top: 1px solid #343a3b;
+  padding: 30px 0;
+  flex-wrap: wrap;
+}
+footer p {
+  margin-left: auto;
+  font-size: 13px;
+}
+#analytics {
+  padding: 60px 0;
+}
+input {
+  display: block;
+  border: 1px solid #485052;
+  margin: 10px 0 20px;
+  border-radius: 8px;
+  min-height: 45px;
+}
+#analytics .grid {
+  margin-top: 24px;
+}
+#splash {
+  position: fixed;
+  inset: 0;
+  background: #101314;
+  display: grid;
+  place-items: center;
+  z-index: 10;
+  pointer-events: none;
+  animation: exit 0.48s 1.25s forwards;
+}
+#splash div {
+  text-align: center;
+  font-weight: 750;
+  font-size: clamp(40px, 8vw, 106px);
+  letter-spacing: 0.09em;
+  animation: reveal 0.72s ease-out;
+}
+#splash svg,
+#splash small {
+  display: block;
+  margin: auto;
+}
+#splash svg {
+  width: 1em;
+  overflow: visible;
+}
+#splash path {
+  animation: slide 0.65s ease-out;
+}
+#splash path + path {
+  animation-name: reverseSlide;
+}
+#splash small {
+  letter-spacing: 0.55em;
+  animation: reveal 0.7s 0.27s backwards;
+}
+@keyframes slide {
+  from {
+    transform: translateX(-40px);
+  }
+}
+@keyframes reverseSlide {
+  from {
+    transform: translateX(40px);
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes exit {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-3%);
+  }
+}
+@media (max-width: 830px) {
+  .hero,
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .hero {
+    padding: 50px 0 70px;
+  }
+  .visual {
+    margin: 22px 5px;
+  }
+  nav {
+    gap: 11px;
+  }
+  nav a,
+  nav .cta {
+    font-size: 12px;
+    letter-spacing: 0 !important;
+  }
+  nav .cta {
+    padding: 9px;
+  }
+  nav a:nth-child(2) {
+    display: none;
+  }
+  .scene {
+    min-height: 370px;
+  }
+  footer p {
+    margin: 0;
+  }
+  #prompt div {
+    gap: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #splash {
+    display: none;
+  }
+}
+#regional {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+}
+#regional section {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+#regional section p {
+  flex: 1;
+}

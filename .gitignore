@@ -1,0 +1,10 @@
+.env
+.env.local
+node_modules/
+*.zip
+accounts.sqlite*
+
+.wrangler/
+.dev.vars*
+.saqven-name
+wrangler.online.json
