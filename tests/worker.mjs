@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const origin='https://saqven.example.workers.dev'
 const env={DB:database(':memory:'),ENABLE_AI:'yes',AI:{},ASSETS:{fetch:async req=>new Response(await readFile('dist'+new URL(req.url).pathname))}}
 const get=path=>worker.fetch(new Request(origin+path),env)
-assert.deepEqual(await (await get('/api/health')).json(),{ok:true,version:'7.0.0',ai:true})
+assert.deepEqual(await (await get('/api/health')).json(),{ok:true,version:'7.0.0',ai:true,google:false,database:'ready',patch:'login-chat-1'})
 for(const path of ['/','/studio','/meow','/passkeys.js'])assert.equal((await get(path)).status,200)
 assert.equal((await get('/api/admin')).status,403)
 assert.equal((await get('/.env')).status,404)
@@ -16,3 +16,9 @@ assert.equal((await reg.json()).rp.id,new URL(origin).hostname)
 assert.match(reg.headers.get('set-cookie'),/Secure/)
 await worker.scheduled({},env)
 console.log('Worker route, D1 adapter, challenge and cleanup checks passed')
+
+for(const [DB,expected] of [[undefined,'missing_binding'],[{prepare:()=>({first:()=>({total:3})})},'missing_tables'],[{prepare(){throw Error()}},'query_failed']]){
+ const res=await worker.fetch(new Request(origin+'/api/health'),{...env,DB})
+ assert.equal(res.status,503)
+ assert.equal((await res.json()).database,expected)
+}

@@ -45,6 +45,14 @@ try:
   p.select_option('#engine',index=1)
   say('Rewrite my site copy')
   assert p.evaluate('current().home[0].title==="Fresh" && current().more.at(-1).title==="Seasonal"')
+  p.unroute('**/api/generate')
+  p.route('**/api/generate',lambda route:route.fulfill(status=502,json={'code':'provider'}))
+  say('Create this site for a bakery called Maple')
+  assert p.evaluate('current().header.title==="Maple" && p.log[0].engine==="Local rules"')
+  assert 'local template' in p.inner_text('#feed')
+  say('Change the heading to Ignore')
+  assert p.evaluate('current().home[0].title!=="Ignore"')
+  assert p.input_value('#q')=='Change the heading to Ignore'
   assert not errors,errors
   print('Chat passed')
 finally:server.terminate()

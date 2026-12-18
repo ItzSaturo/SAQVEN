@@ -85,8 +85,8 @@ export async function auth(req, env, request = fetch) {
     (k) =>
       env.DB &&
       origin === env.APP_ORIGIN &&
-      env[k.toUpperCase() + "_CLIENT_ID"] &&
-      env[k.toUpperCase() + "_CLIENT_SECRET"],
+      env[k.toUpperCase() + "_CLIENT_ID"]?.trim() &&
+      env[k.toUpperCase() + "_CLIENT_SECRET"]?.trim(),
   );
   if (pathname === "/api/account")
     return Response.json(
@@ -121,7 +121,7 @@ export async function auth(req, env, request = fetch) {
       headers,
     });
   let [authorize, token, profile, scope] = providers[provider],
-    client_id = env[provider.toUpperCase() + "_CLIENT_ID"],
+    client_id = env[provider.toUpperCase() + "_CLIENT_ID"]?.trim(),
     redirect_uri = origin + "/auth/" + provider + "/callback";
   if (action === "start") {
     let state = random(),
@@ -157,6 +157,7 @@ export async function auth(req, env, request = fetch) {
     !(Date.now() - Number(time) < 600000)
   )
     return redirect("/studio#auth-error");
+  let stage="token";
   try {
     const json = async (url, options) => {
       let r = await request(url, {
@@ -174,12 +175,13 @@ export async function auth(req, env, request = fetch) {
         grant_type: "authorization_code",
         code: q.get("code"),
         client_id,
-        client_secret: env[provider.toUpperCase() + "_CLIENT_SECRET"],
+        client_secret: env[provider.toUpperCase() + "_CLIENT_SECRET"]?.trim(),
         redirect_uri,
         code_verifier: verifier,
       }),
     });
     if (!access_token) throw Error();
+    stage="profile";
     let data = await json(profile, {
       headers: {
         Authorization: "Bearer " + access_token,
@@ -189,6 +191,7 @@ export async function auth(req, env, request = fetch) {
     });
     let sub = provider === "github" ? data.id : data.sub;
     if (!sub) throw Error();
+    stage="database";
     let user = await sql(
       env,
       "INSERT INTO accounts VALUES (?,?,?,?) ON CONFLICT(provider,sub) DO UPDATE SET name=excluded.name RETURNING id",
@@ -200,7 +203,7 @@ export async function auth(req, env, request = fetch) {
     await issue(req,env,user.id,headers);
     return redirect("/studio");
   } catch {
-    return redirect("/studio#auth-error");
+    return redirect("/studio#auth-error-"+stage);
   }
 }
 

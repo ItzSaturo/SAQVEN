@@ -15,8 +15,17 @@ await env.DB.prepare("DELETE FROM releases WHERE expires<?").bind(Date.now()-259
     if (url.protocol !== "https:" || url.origin !== env.APP_ORIGIN)
       return new Response("Configure APP_ORIGIN", { status: 503 });
     if(url.pathname==='/api/health'){
-try{await env.DB.prepare('SELECT id FROM challenges LIMIT 1').first();return Response.json({ok:true,version:'7.0.0',ai:!!env.AI&&env.ENABLE_AI==='yes'},{headers:{'cache-control':'no-store'}})}
-catch{return Response.json({ok:false},{status:503})}}
+      const report = (database) => Response.json({
+        ok:database==="ready",database,version:"7.0.0",patch:"login-chat-1",
+        ai:!!env.AI && env.ENABLE_AI==="yes",
+        google:!!(env.GOOGLE_CLIENT_ID?.trim() && env.GOOGLE_CLIENT_SECRET?.trim())
+      },{status:database==="ready"?200:503,headers:{"Cache-Control":"no-store"}})
+      if (!env.DB?.prepare) return report("missing_binding")
+      try {
+        const row=await env.DB.prepare("SELECT COUNT(*) AS total FROM sqlite_master WHERE type='table' AND name IN ('accounts','sessions','usage','visits','sales','releases','passkeys','challenges','throttles')").first()
+        return report(row?.total===9?"ready":"missing_tables")
+      } catch { return report("query_failed") }
+    }
     if(url.pathname==='/auth/passkey')return passkeys(req,env)
     if (url.pathname === "/api/region")
       return Response.json(
@@ -59,6 +68,7 @@ catch{return Response.json({ok:false},{status:503})}}
       +req.headers.get("content-length") > 50000
     )
       return new Response("", { status: 413 });
+    let phase="database";
     try {
       const user = await session(req, env);
       if (!user) return new Response("", { status: 401 });
@@ -66,14 +76,17 @@ catch{return Response.json({ok:false},{status:503})}}
         return new Response("", { status: 429 });
       let cap=Number(env.DAILY_AI_LIMIT||20)
       if(!Number.isInteger(cap)||cap<1||!await env.DB.prepare("INSERT INTO throttles VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1 WHERE count<? RETURNING count").bind("daily:"+Math.floor(Date.now()/86400000),Date.now()+172800000,cap).first())return new Response("",{status:429})
+      phase="provider";
       let timeout;
       const data = await Promise.race([
         generate(await req.json(), env, req.signal),
         new Promise((_, reject) => (timeout = setTimeout(reject, 40000))),
       ]).finally(() => clearTimeout(timeout));
       return Response.json(data, { headers: { "Cache-Control": "no-store" } });
-    } catch {
-      return new Response("Generation failed", { status: 502 });
+    } catch (err) {
+      const code = phase==="database" ? "database" : err?.message==="MODEL_FORMAT" ? "format" : "provider";
+      return Response.json({code},{status:502});
+
     }
   },
 };

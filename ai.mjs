@@ -1,5 +1,9 @@
+function readJSON(value) {
+  if (typeof value !== "string") return value;
+  return JSON.parse(value.trim().replace(/^```(?:json)?\s*|\s*```$/gi, ""));
+}
 export function parse(result) {
-  const patch = JSON.parse(result.response);
+  const patch = readJSON(result.response);
   if (!patch || Array.isArray(patch) || !Object.keys(patch).length)
     throw Error("Empty response");
   for (const [k, v] of Object.entries(patch)) {
@@ -54,10 +58,15 @@ export async function generate(input, env, signal) {
     messages[1].content = brief;
   }
   const decode = chat ? chatPlan : full ? blueprint : parse;
-  let model = env.CF_MODEL || "@cf/meta/llama-3.1-8b-instruct";
+  let model = env.CF_MODEL?.trim();
+  if (!model || model === "@cf/meta/llama-3.1-8b-instruct") model = "@cf/meta/llama-3.1-8b-instruct-fp8";
   if (!/^@cf\/[\w-]+\/[\w.-]+$/.test(model)) throw Error("Invalid model");
   const params = { messages, max_tokens: chat ? 2800 : full ? 1600 : 500 };
-  if (env.AI) return decode(await env.AI.run(model, params));
+  if (env.AI) {
+    const result = await env.AI.run(model, params);
+    try { return decode(result) }
+    catch { throw Error("MODEL_FORMAT") }
+  }
   let r = await fetch(
     "https://api.cloudflare.com/client/v4/accounts/" +
       encodeURIComponent(env.CF_ACCOUNT_ID) +
@@ -77,9 +86,7 @@ export async function generate(input, env, signal) {
   return decode((await r.json()).result);
 }
 function blueprint(result) {
-  let site = JSON.parse(
-    result.response.trim().replace(/^```(?:json)?\s*|\s*```$/g, ""),
-  );
+  let site = readJSON(result.response);
   const exact = (o, fields) =>
     o && Object.keys(o).sort().join() == fields.split(" ").sort().join();
   const valid = (t) => typeof t === "string" && t.trim() && t.length <= 500;

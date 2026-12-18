@@ -52,6 +52,11 @@ function profile() {
       `<hr><div class=row><b>Free workspace</b><i></i><button onclick="plans()">View plans</button></div><div class=row>Studio sounds<i></i><button id=audio></button></div><p>AI connection · ${account.ai ? "Configured" : "Unavailable"}</p>`,
   );
   if(!u){
+if (!account.enabled.includes("google")) {
+  const help=document.createElement("p")
+  help.textContent=account.offline?"Account service unavailable. Local editing is available.":"Google sign-in is not configured on this deployment."
+  $("passmsg").after(help)
+}
 for(const [id,kind] of [['passcreate','register'],['passlogin','login']]){
 $(id).onclick=async()=>{
 const msg=$('passmsg')
@@ -63,7 +68,7 @@ const action=kind==='register'?'startRegistration':'startAuthentication'
 const credential=await SimpleWebAuthnBrowser[action]({optionsJSON})
 await post(credential)
 location.replace('/studio')
-}catch(e){msg.textContent='Passkey sign-in did not finish. Use the same site address and a supported browser with a screen lock.'}
+}catch(e){msg.textContent='Passkey sign-in failed. Check your device screen lock and site address. Site owners can check /api/health for database errors.'}
 }}}
   function soundLabel() {
     $("audio").textContent = localStorage.sound === "yes" ? "On" : "Off";
@@ -81,9 +86,7 @@ async function init() {
     if (!r.ok) throw Error();
     account = await r.json();
   } catch {
-    return fail(
-      "Account service unavailable. Start the included server and reload.",
-    );
+    account = {enabled:[],user:null,offline:true};
   }
   $("login").textContent = account.user?.name.slice(0, 12) || "Sign in";
   fetch("/api/visit", { method: "POST" }).catch(() => {});
@@ -94,10 +97,15 @@ async function init() {
       ? "AI · sign in"
       : "AI · setup needed";
   openStorage(account.user?.id || "local");
-  if (location.hash === "#auth-error") {
-    history.replaceState(null, "", "/");
+  if (location.hash.startsWith("#auth-error")) {
+    const reason = ({
+      "#auth-error-token":"Sign-in failed during authorization. Check the OAuth credentials and redirect address.",
+      "#auth-error-profile":"The provider could not return your profile. Retry sign-in.",
+      "#auth-error-database":"Sign-in reached SAQVEN but the account database failed. Check /api/health."
+    })[location.hash];
+    history.replaceState(null, "", "/studio");
     setTimeout(
-      () => fail("Sign-in was cancelled or expired. Try signing in again."),
+      () => fail(reason || "Sign-in was cancelled or expired. Try signing in again."),
       500,
     );
   }

@@ -91,3 +91,8 @@ assert.equal(
 console.log(
   "Two provider flows, bad state, isolation, usage and logout passed",
 );
+const providerStart=await auth(request('/auth/google/start'),env)
+const googleURL=new URL(providerStart.headers.get('location'))
+assert.equal(googleURL.searchParams.get('redirect_uri'),origin+'/auth/google/callback')
+const failure=await auth(request('/auth/google/callback?code=test&state='+googleURL.searchParams.get('state'), providerStart.headers.get('set-cookie').split(';')[0]),env,async()=>new Response('',{status:400}))
+assert.equal(failure.headers.get('location'),'/studio#auth-error-token')

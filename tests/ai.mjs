@@ -66,3 +66,10 @@ plan.actions[0].fields.locked = false;
 await assert.rejects(chat(JSON.stringify(plan)));
 await assert.rejects(chat("not json"));
 console.log("Chat action checks passed");
+let chosen
+const result=await generate({task:'chat',brief:'create a site'}, {AI:{run:async model=>{
+  chosen=model
+  return {response:{answer:'Hello',actions:[]}}
+}}})
+assert.equal(chosen,'@cf/meta/llama-3.1-8b-instruct-fp8')
+assert.equal(result.plan.answer,'Hello')

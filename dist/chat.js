@@ -319,6 +319,10 @@ async function askAI(site, text, fresh, signal) {
     signal,
     body: JSON.stringify({ task: "chat", brief }),
   });
+  if (r.status === 502) {
+    const {code}=await r.json().catch(()=>({}))
+    throw Error(({database:"Account database unavailable.",format:"AI returned an invalid edit."})[code] || "Workers AI could not complete this request.")
+  }
   if (!r.ok)
     throw Error(
       {
@@ -395,12 +399,14 @@ async function sendChat(force = false) {
   const fresh =
     force ||
     newIntent ||
+    /^(?:please |can you |could you )?(?:create|build|generate|design|make)\b.*\b(?:website|site|web site|webpage|landing page|portfolio|store|shop)\b/i.test(text) && !/^(?:make|design) (?:my|this|the) (?:site|website) (?:more |look |dark|light|blue|red|green|responsive|modern|minimal)/i.test(text) ||
+    (p.name==="Altura Travel · Starter" && !action && !/^(?:what|how|why|who|where)\b/i.test(text)) ||
     (!action &&
       /\b(?:site|website|webpage|portfolio|landing page|shop|store|bakery|restaurant|gym|grocery|groceries|supermarket|photography|cafe)\b/i.test(
         text,
       ) &&
       !/^what|^how|^why/i.test(text));
-  const ai = $("engine").selectedIndex === 1,
+  let ai = $("engine").selectedIndex === 1,
     base = p.stamp;
   let site = fresh
     ? create(category(text), text, brandFrom(text))
@@ -424,6 +430,8 @@ async function sendChat(force = false) {
     let summary = "",
       tokens;
     if (ai) {
+      const original=clone(site);
+      try {
       const result = await askAI(
         site,
         text,
@@ -438,6 +446,13 @@ async function sendChat(force = false) {
       applyAI(site, result.plan);
       summary = result.plan.answer;
       tokens = result.tokens;
+      verifySite(site);
+      } catch (error) {
+        if (!fresh || requestController.signal.aborted) throw error;
+        site=original;
+        ai=false;
+        summary=(error.name==="TimeoutError"?"AI timed out.":error.message.slice(0,180))+" Created a local template instead. You can edit this draft or retry with AI.";
+      }
     }
     let edits = localChanges(
       site,
