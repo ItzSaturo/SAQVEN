@@ -99,6 +99,12 @@ async function init() {
   openStorage(account.user?.id || "local");
   if (location.hash.startsWith("#auth-error")) {
     const reason = ({
+      "#auth-error-client":"OAuth client rejected. The site owner should check the client ID and secret belong to the same web client.",
+      "#auth-error-grant":"Sign-in code rejected. Close other sign-in tabs and start again from Studio.",
+      "#auth-error-redirect":"Callback address rejected. The site owner should check the exact HTTPS redirect URI.",
+      "#auth-error-request":"The provider rejected the token request format. Contact the site owner.",
+      "#auth-error-busy":"Sign-in provider busy. Please try again later.",
+      "#auth-error-network":"The server could not reach the sign-in provider. Try again in a moment.",
       "#auth-error-token":"Sign-in failed during authorization. Check the OAuth credentials and redirect address.",
       "#auth-error-profile":"The provider could not return your profile. Retry sign-in.",
       "#auth-error-database":"Sign-in reached SAQVEN but the account database failed. Check /api/health."

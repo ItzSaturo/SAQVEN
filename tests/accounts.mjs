@@ -96,3 +96,13 @@ const googleURL=new URL(providerStart.headers.get('location'))
 assert.equal(googleURL.searchParams.get('redirect_uri'),origin+'/auth/google/callback')
 const failure=await auth(request('/auth/google/callback?code=test&state='+googleURL.searchParams.get('state'), providerStart.headers.get('set-cookie').split(';')[0]),env,async()=>new Response('',{status:400}))
 assert.equal(failure.headers.get('location'),'/studio#auth-error-token')
+for (const [error,stage] of [['invalid_client','client'],['invalid_grant','grant'],['redirect_uri_mismatch','redirect'],['invalid_request','request'],['unknown','token']]){
+ let form
+ const reply=await auth(request('/auth/google/callback?code=test&state='+googleURL.searchParams.get('state'),providerStart.headers.get('set-cookie').split(';')[0]),env,async(url,opts)=>{
+   form=opts
+   return Response.json({error,error_description:"private"},{status:400})
+ })
+ assert.equal(form.headers["Content-Type"],"application/x-www-form-urlencoded")
+ assert.equal(new URLSearchParams(form.body).get('redirect_uri'),origin+'/auth/google/callback')
+ assert.equal(reply.headers.get('location'),'/studio#auth-error-'+stage)
+}

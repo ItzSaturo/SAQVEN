@@ -160,17 +160,33 @@ export async function auth(req, env, request = fetch) {
   let stage="token";
   try {
     const json = async (url, options) => {
-      let r = await request(url, {
-        ...options,
-        redirect: "error",
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!r.ok) throw Error();
-      return r.json();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const r = await request(url, {
+          ...options, redirect: "error", signal: controller.signal
+        });
+        const data = await r.json().catch(() => null);
+        if (!r.ok || !data || data.error) {
+          if (stage === "token") {
+            const code = data?.error;
+            if (["invalid_client","incorrect_client_credentials","unauthorized_client"].includes(code)) stage="client";
+            else if (["invalid_grant","bad_verification_code"].includes(code)) stage="grant";
+            else if (["redirect_uri_mismatch","redirect_uri_invalid"].includes(code)) stage="redirect";
+            else if (code==="invalid_request") stage="request";
+            else if (r.status===429 || r.status>=500) stage="busy";
+          }
+          throw Error("Provider rejected request");
+        }
+        return data;
+      } catch (error) {
+        if(stage==="token" && (controller.signal.aborted || error instanceof TypeError)) stage="network";
+        throw error;
+      } finally { clearTimeout(timer) }
     };
     let { access_token } = await json(token, {
       method: "POST",
-      headers: { Accept: "application/json" },
+      headers: { Accept: "application/json", "Content-Type":"application/x-www-form-urlencoded", "User-Agent":"SAQVEN-Studio" },
       body: new URLSearchParams({
         grant_type: "authorization_code",
         code: q.get("code"),
@@ -178,7 +194,7 @@ export async function auth(req, env, request = fetch) {
         client_secret: env[provider.toUpperCase() + "_CLIENT_SECRET"]?.trim(),
         redirect_uri,
         code_verifier: verifier,
-      }),
+      }).toString(),
     });
     if (!access_token) throw Error();
     stage="profile";
