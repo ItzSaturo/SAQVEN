@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const origin='https://saqven.example.workers.dev'
 const env={DB:database(':memory:'),ENABLE_AI:'yes',AI:{},ASSETS:{fetch:async req=>new Response(await readFile('dist'+new URL(req.url).pathname))}}
 const get=path=>worker.fetch(new Request(origin+path),env)
-assert.deepEqual(await (await get('/api/health')).json(),{ok:true,version:'7.0.0',ai:true,google:false,database:'ready',patch:'creative-8'})
+assert.deepEqual(await (await get('/api/health')).json(),{ok:true,version:'7.0.0',ai:true,google:false,database:'ready',patch:'interactive-9'})
 for(const path of ['/','/studio','/meow','/passkeys.js'])assert.equal((await get(path)).status,200)
 assert.equal((await get('/api/admin')).status,403)
 assert.equal((await get('/.env')).status,404)

@@ -93,7 +93,7 @@ export async function release(req, env, call = fetch) {
     const entries = Object.entries(assets);
     for (const [path, value] of entries) {
       requireOK(
-        /^(index\.html|more\.html|404\.html|style\.css|cart\.js|PHOTO-CREDITS\.txt|[\w-]{1,90}\.(jpg|webp))$/.test(
+        /^(index\.html|more\.html|404\.html|style\.css|cart\.js|interactions\.js|PHOTO-CREDITS\.txt|[\w-]{1,90}\.(jpg|webp))$/.test(
           path,
         ) && typeof value === "string",
         "Invalid static file.",

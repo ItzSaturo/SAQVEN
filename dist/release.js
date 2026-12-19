@@ -20,11 +20,12 @@ if(account.releases===false)return dialog('Export website','<p>Connected publish
   const revision = p.at + 1,
     stamp = p.stamp,
     site = current();
+  const concerns=auditSite(site,files(site))
   const gh = /github/i.test(command),
     cf = /cloudflare|host|domain/i.test(command) || !gh;
   dialog(
     "Publish · v" + revision,
-    `<b>${esc(p.name)}</b><p>Connect for this release only. Use scoped tokens here, never in chat. SAQVEN sends them to this server for provider requests. It does not save them.</p>
+    `<b>${esc(p.name)}</b><details open><summary>Site checks · ${concerns.length} to review</summary><p>Both pages and local file references checked. Test outside destinations separately.</p>${concerns.map(x=>"<p>"+esc(x)+"</p>").join("")}</details><p>Connect for this release only. Use scoped tokens here, never in chat. SAQVEN sends them to this server for provider requests. It does not save them.</p>
 <form id=connect autocomplete=off>
 <label><input type=checkbox id=gh> GitHub · new branch</label>
 <fieldset id=gitFields><label>Initialized repository<input placeholder="owner/repository" id=repo></label><label>Fine-grained token · repository contents write<input type=password autocomplete=off id=gitKey></label></fieldset>

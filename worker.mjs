@@ -16,7 +16,7 @@ await env.DB.prepare("DELETE FROM releases WHERE expires<?").bind(Date.now()-259
       return new Response("Configure APP_ORIGIN", { status: 503 });
     if(url.pathname==='/api/health'){
       const report = (database) => Response.json({
-        ok:database==="ready",database,version:"7.0.0",patch:"creative-8",
+        ok:database==="ready",database,version:"7.0.0",patch:"interactive-9",
         ai:!!env.AI && env.ENABLE_AI==="yes",
         google:!!(env.GOOGLE_CLIENT_ID?.trim() && env.GOOGLE_CLIENT_SECRET?.trim())
       },{status:database==="ready"?200:503,headers:{"Cache-Control":"no-store"}})

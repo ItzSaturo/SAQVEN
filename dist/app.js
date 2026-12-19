@@ -232,6 +232,12 @@ function navigate(v) {
 }
 $("page").onchange = (e) => navigate(e.target.value);
 onmessage = (e) => {
+  if(e.source===frame.contentWindow && e.data?.pageDownload && current().features?.download){
+    return download("page.txt",current()[pg].filter(b=>!b.hidden).map(b=>b.title+"\n"+b.body).join("\n\n"))
+  }
+  if(e.source===frame.contentWindow && typeof e.data==="string" && /^(https:|mailto:)/.test(e.data) && current()[pg].some(b=>b.link===e.data) && linkOK(e.data)){
+    return dialog("External destination",'<p>Check the destination before opening.</p><a target="_blank" rel="noopener noreferrer" href="'+esc(e.data)+'">'+esc(e.data)+'</a>')
+  }
   if (
     e.source === frame.contentWindow &&
     picking &&
@@ -269,7 +275,8 @@ function render() {
   $("code").hidden = !coding;
   $("cv").classList.toggle("on", coding);
   $("pv").classList.toggle("on", !coding);
-  $("pick").textContent = picking ? "Edit on" : "Edit off";
+  $("pick").textContent = picking ? "Edit on" : "Test links";
+  $("pick").title="Turn Edit off to follow page links. Turn Edit on to edit them.";
   $("pick").classList.toggle("on", picking);
   if (coding) source();
   else
@@ -278,7 +285,7 @@ function render() {
       location.origin +
       "; style-src 'unsafe-inline'; script-src 'nonce-preview'\"><script nonce=\"preview\">const pick=" +
       picking +
-      ';onmessage=e=>{if(e.source!==parent)return;let {id,key,value}=e.data;let section=id==="header"?document.querySelector("header"):Array.from(document.querySelectorAll("section")).find(x=>x.dataset.id===id);if(!section)return;if(key==="position"||key==="light")section.style.setProperty(key==="light"?"--light":"--pos",Number(value)+"%");if(["title","body","button"].includes(key)){let node=section.querySelector(key==="title"?"strong,h1,h2":key==="body"?"p":"a");if(node)node.textContent=value}};onclick=e=>{if(e.target.closest("button,dialog"))return;let a=e.target.closest("a"),b=e.target.closest("section,header");if(a)e.preventDefault();if(a&&(!pick||a.closest("header")))return parent.postMessage(a.getAttribute("href"),"*");if(b&&pick)parent.postMessage({select:b.dataset.id||"header",key:a?"button":e.target.tagName==="P"?"body":e.target.closest("h1,h2,strong,small")?"title":b.querySelector("img")?"image":"title"},"*")}</script>' +
+      ';onmessage=e=>{if(e.source!==parent)return;let {id,key,value}=e.data;let section=id==="header"?document.querySelector("header"):Array.from(document.querySelectorAll("section")).find(x=>x.dataset.id===id);if(!section)return;if(key==="position"||key==="light")section.style.setProperty(key==="light"?"--light":"--pos",Number(value)+"%");if(["title","body","button"].includes(key)){let node=section.querySelector(key==="title"?"strong,h1,h2":key==="body"?"p":"a");if(node)node.textContent=value}};onclick=e=>{if(e.target.closest("button,dialog,summary,input,textarea"))return;let a=e.target.closest("a"),b=e.target.closest("section,header");if(a)e.preventDefault();if(a&&(!pick||a.closest("header")))return parent.postMessage(a.getAttribute("href"),"*");if(b&&pick)parent.postMessage({select:b.dataset.id||"header",key:a?"button":e.target.tagName==="P"?"body":e.target.closest("h1,h2,strong,small")?"title":b.querySelector("img")?"image":"title"},"*")}</script>' +
       (picking
         ? "<style>section,header strong{cursor:pointer}section:hover,header strong:hover,h1:hover,h2:hover,p:hover,section a:hover{outline:2px solid #599afc;outline-offset:-2px}</style>"
         : "") +
@@ -481,6 +488,7 @@ function inspect() {
           }
       }
     }
+    if(a.button&&!a.link)throw Error("Give the button an HTTPS link, mailto address, index.html or more.html.")
     await commit(x, "Edited " + b.title, base);
   };
   if (!head)
@@ -889,6 +897,7 @@ async function pack() {
   let v = p.at + 1,
     f = files(current()),
     out = {};
+  auditSite(current(),f);
   for (let [name, data] of Object.entries(f))
     out[name] = /\.(webp|jpg)$/.test(name)
       ? await bytes(data)
@@ -976,7 +985,7 @@ function editCopy(f, key) {
     versions.value = history.length - 1;
     menu.onchange();
   }
-  menu.onchange = () => (input.value = working[menu.value]);
+  menu.onchange = () => {input.readOnly=menu.value.endsWith(".js");input.value=working[menu.value]};
   input.oninput = () => {
     working[menu.value] = input.value;
     $("notice").textContent = "Unsaved copy";
@@ -991,6 +1000,14 @@ function editCopy(f, key) {
   };
   function check() {
     for (let [n, v] of Object.entries(working)) {
+      if (Object.hasOwn(base,n)&&v===base[n]) continue;
+      if(n.endsWith(".js"))throw Error("Generated scripts are read-only in source copies.");
+      if(n.endsWith(".html")&&typeof v==="string"&&Object.hasOwn(base,n)){
+        for(const tag of base[n].match(/<script src="(?:cart|interactions)\.js"><\/script>|<form class="sq-tools" id="sq-mail"[^>]*>/g)||[]){
+          if(!v.includes(tag))throw Error("Keep generated behavior tags intact.")
+          v=v.replace(tag,"")
+        }
+      }
       if (
         !Object.hasOwn(base, n) ||
         typeof v !== "string" ||

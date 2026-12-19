@@ -404,9 +404,10 @@ async function sendChat(force = false) {
     /^(?:please )?(?:change|add|edit|set|remove|hide|update|replace|make (?:it|this|the|my)|rename|turn|use|center|show|give it|rewrite|can you (?:add|change|make it))/i.test(
       text,
     );
+  const photoOnly=/^(?:please )?(?:import|find|fetch|insert|add|use|show)\b/i.test(text)&&!!imageQuery(text,current());
   const fresh =
     force ||
-    newIntent ||
+    newIntent || (!photoOnly && (
     (!action && /\b(anime|character|gojo|gojou|fan ?page|manga)\b/i.test(text) && !/^(who|why|what|how)\b/i.test(text)) ||
     /^(?:please |can you |could you )?(?:create|build|generate|design|make)\b.*\b(?:website|site|web site|webpage|landing page|portfolio|store|shop)\b/i.test(text) && !/^(?:make|design) (?:my|this|the) (?:site|website) (?:more |look |dark|light|blue|red|green|responsive|modern|minimal)/i.test(text) ||
     (p.name==="Altura Travel · Starter" && !action && !/^(?:what|how|why|who|where)\b/i.test(text)) ||
@@ -414,7 +415,7 @@ async function sendChat(force = false) {
       /\b(?:site|website|webpage|portfolio|landing page|shop|store|bakery|restaurant|gym|grocery|groceries|supermarket|photography|cafe)\b/i.test(
         text,
       ) &&
-      !/^what|^how|^why/i.test(text));
+      !/^what|^how|^why/i.test(text))));
   let ai = $("engine").selectedIndex === 1,
     base = p.stamp;
   let site = fresh
@@ -440,6 +441,8 @@ async function sendChat(force = false) {
       tokens;
     const layout=text.match(/\b(poster|split|magazine|classic) (?:layout|theme)\b/i)?.[1]?.toLowerCase()
     if(layout){site.layout=layout;if(!fresh && text.split(/\s+/).length<=6){ai=false;summary="Applied the "+layout+" layout."}}
+    const query=imageQuery(text,site)
+    if(!fresh&&(photoOnly||/^(?:add|enable|remove|disable) (?:a |the )?(?:search(?: bar)?|gallery|dark mode|theme toggle|download(?: button)?|faq)$/i.test(text)))ai=false
     if (ai) {
       const original=clone(site);
       try {
@@ -476,6 +479,12 @@ async function sendChat(force = false) {
         : text,
       fresh,
     );
+    if(ai&&/\bfaq\b/i.test(text)&&!site.home.concat(site.more).some(b=>/faq|frequently asked/i.test(b.title))&&!/remove|disable/i.test(text))edits.push(...localChanges(site,"Add an FAQ",fresh))
+    edits.push(...requestedFeatures(site,text))
+    if(query){
+      notice="Searching Wikimedia Commons for "+query+"…";chatFeed()
+      edits.push(await importPhoto(site,query,requestController.signal,fresh))
+    }
     if (
       !fresh &&
       !edits.length &&
@@ -500,10 +509,22 @@ async function sendChat(force = false) {
         }
       }
     }
+    for(const [page,blocks] of [["home",site.home],["more",site.more]]){
+      for(const b of blocks){
+        if(b.locked||!b.button||!["more.html","index.html"].includes(b.link))continue
+        if(/^(?:log ?in|sign ?in|sign ?up|register|book now|checkout|buy now|pay now|download|subscribe|send message)\b/i.test(b.button)){
+          edits.push("replaced an unconnected action with page navigation")
+          b.link=page==="home"?"more.html":"index.html"
+          b.button=page==="home"?"Explore "+(site.character?"guide":site.page):"Back to home"
+        }
+      }
+    }
     verifySite(site);
     if (requestController.signal.aborted || base !== p.stamp || D.open)
       throw Error("Request stopped. The draft remains in chat.");
+    const warnings=auditSite(site,files(site))
     const note = [
+      ...warnings,
       fresh
         ? "Created Home and " +
           (site.character?"Guide":site.page) +
@@ -512,7 +533,7 @@ async function sendChat(force = false) {
           ". Review sample details."
         : "",
       summary,
-      fresh && (site.character||/images?|photos?/i.test(text))?"Choose a section in Design to search Wikimedia Commons or upload artwork you can use.":"",
+      fresh && !query && (site.character||/images?|photos?/i.test(text))?"Choose a section in Design to search Wikimedia Commons or upload artwork you can use.":"",
       edits.length ? edits.join(" · ") + "." : "",
       /checkout|payment|booking|sign up|database/i.test(text)
         ? "Live transactions, accounts and backend services require separate setup."

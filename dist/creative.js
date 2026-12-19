@@ -47,11 +47,7 @@ function photoSearch(block,site){
  panel.querySelector('button').onclick=async()=>{
  results.textContent='Searching…'
  try{
- const params=new URLSearchParams({origin:'*',action:'query',format:'json',generator:'search',gsrsearch:input.value.trim()+' filetype:bitmap',gsrnamespace:6,gsrlimit:18,prop:'imageinfo',iiprop:'url|mime|extmetadata',iiurlwidth:960})
- const response=await fetch('https://commons.wikimedia.org/w/api.php?'+params,{credentials:'omit',signal:AbortSignal.timeout(12000)})
- const data=await response.json()
- if(!response.ok||data.error)throw Error()
- const photos=Object.values(data.query?.pages||{}).map(commonsAsset).filter(Boolean).slice(0,6)
+ const photos=await findPhotos(input.value.trim())
  results.textContent=photos.length?'Review a source, choose a photo, then save.':'No eligible photos found. Try a landscape or upload your own image.'
  for(const photo of photos){
  const card=document.createElement('div'),img=new Image(),link=document.createElement('a'),use=document.createElement('button')
@@ -72,4 +68,12 @@ function photoSearch(block,site){
  }catch{results.textContent='Search unavailable. Upload a photo you have permission to use.'}
  }
  return panel
+}
+
+async function findPhotos(query,signal=AbortSignal.timeout(12000)){
+ const params=new URLSearchParams({origin:'*',action:'query',format:'json',generator:'search',gsrsearch:query+' filetype:bitmap',gsrnamespace:6,gsrlimit:18,prop:'imageinfo',iiprop:'url|mime|extmetadata',iiurlwidth:960})
+ const response=await fetch('https://commons.wikimedia.org/w/api.php?'+params,{credentials:'omit',signal,referrerPolicy:"no-referrer"})
+ const data=await response.json()
+ if(!response.ok||data.error)throw Error()
+ return Object.values(data.query?.pages||{}).map(commonsAsset).filter(Boolean).slice(0,6)
 }

@@ -1,0 +1,9 @@
+# SAQVEN Creative 8 update for 7.0.0
+
+On an existing GitHub deployment use the patch in the project root after pulling main. Keep your working wrangler.jsonc and D1 binding. The full archive is for a fresh installation and has a placeholder database ID. No schema migration is needed for an existing complete v7 database. Check /api/health for patch interactive-9. This reports configuration, not a successful model call.
+
+Use Auto chat. Try “Create a cinematic fan page about Satoru Gojo from JJK”. A local guide supports this character even offline. Other characters use AI or a profile outline. Check facts before publication. Try “Use split layout”, “Use classic layout”, “Use poster layout” or “Use magazine layout”. Choose a section in Design and expand Search Wikimedia Commons. Searches send only your search query to Commons. Review the source page, choose a photo and save changes. Credits appear in the site and export. Search filters metadata for CC0 or CC BY 3.0 and 4.0. Verify authorship, underlying rights and any required permissions independently. Uploaded images require your own credits. No guaranteed character art.
+
+Cloudflare uses @cf/meta/llama-3.3-70b-instruct-fp8-fast by default. A valid CF_MODEL override can select another compatible model. One early transient or malformed response may trigger one retry. Each retry reserves another platform slot. User allowance stays at five requests per UTC day, including failed attempts. Twenty platform attempts per UTC day by default. Costs depend on the model and usage. No live provider calls were verified. Project storage remains browser-local.
+
+Browser checks use Python Playwright and CHROME_PATH. tests/creative.py uses mocked Wikimedia responses and tests the local character draft. npm test exercises mocked AI including malformed output recovery and quota handling. The base release version remains 7.0.0 for launcher compatibility.

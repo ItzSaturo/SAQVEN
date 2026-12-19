@@ -107,7 +107,17 @@ function setupBasket() {
     lines = panel.querySelector("div");
   const money = (amount) => "₹" + (amount / 100).toFixed(2);
   const status=panel.querySelector("output");
+  const key='sq-basket:'+location.pathname.replace(/[^/]*$/,'')+document.querySelector('header strong').textContent
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(key)||'{}')
+    for(const btn of document.querySelectorAll('.addItem')){
+      const id=btn.dataset.sku,qty=saved[id]
+      if(Number.isInteger(qty)&&qty>0&&qty<=99)
+        bag.set(id,{qty,title:btn.closest('section').querySelector('h1,h2').textContent,price:btn.dataset.price?Number(btn.dataset.price):null})
+    }
+  }catch{}
   function draw() {
+    try{sessionStorage.setItem(key,JSON.stringify(Object.fromEntries([...bag].map(([id,row])=>[id,row.qty]))))}catch{}
     lines.replaceChildren();
     let total = 0,
       units = 0,

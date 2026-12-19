@@ -16,6 +16,7 @@ try:
    p.fill('#q',text);p.press('#q','Enter');p.wait_for_function('!sending')
   say('hi')
   assert 'What would you like' in p.inner_text('#progress')
+  p.route('https://commons.wikimedia.org/**',lambda r:r.fulfill(json={'query':{'pages':{}}},headers={'access-control-allow-origin':'*'}))
   say('create a website on anime character Saturo Gojo import saturo gojo from jjk')
   p.wait_for_function("current().header.title==='Satoru Gojo'")
   assert p.evaluate("files(current())['more.html'].includes('Unlimited Void')")
