@@ -62,7 +62,7 @@ const themes = {
     "Delivery",
   ],
 };
-const category = (s) =>
+const category = (s) => /\b(gojo|gojou|anime|manga|character)\b/i.test(s) ? "Business" :
   /grocer|supermarket|vegetable|fruit (shop|store|market)|produce market|sabzi/i.test(
     s,
   )
@@ -129,6 +129,7 @@ function create(kind, prompt, name) {
   else enrich(site, prompt);
   if (/checkout|payments?|shopping cart|online store/i.test(prompt))
     site.cart = true;
+  artDirection(site,prompt);
   return site;
 }
 const linkOK = (s) =>
@@ -214,11 +215,11 @@ function files(s, preview = false) {
       : "");
 
   let out = {
-    "style.css": css,
+    "style.css": css + themeCSS(s),
     "404.html":
       '<!doctype html><title>Page missing</title><a href="index.html">Return home</a>',
   };
-  const credits = attribution(s);
+  const credits = [...new Set([attribution(s),...[...s.home,...s.more].filter(b=>b.image && !b.hidden).map(b=>b.credit)].filter(Boolean))].join("\n");
   if (credits) out["PHOTO-CREDITS.txt"] = credits;
   const basket = s.cart === true ? "(" + setupBasket.toString() + ")()" : "";
   if (basket && !preview) out["cart.js"] = basket;
@@ -226,7 +227,7 @@ function files(s, preview = false) {
     let name = key === "home" ? "index.html" : "more.html",
       h = s.header;
     out[name] =
-      `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(h.title)} · ${key === "home" ? "Home" : s.page}</title>${preview ? "<style>" + css + "</style>" : '<link rel="stylesheet" href="style.css">'}<body class="${s.kind} ${s.mono ? "mono" : ""}"><header style="font-family:${h.font};color:${h.color}"><strong>${esc(h.title)}</strong><a href="index.html">Home</a><a href="more.html">${s.page}</a>${basket ? '<button id="openBag">Cart (<span id="count">0</span>)</button>' : ""}</header><main>` +
+      `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(h.title)} · ${key === "home" ? "Home" : s.page}</title>${preview ? "<style>" + css + themeCSS(s) + "</style>" : '<link rel="stylesheet" href="style.css">'}<body class="${s.kind} ${s.mono ? "mono" : ""}"><header style="font-family:${h.font};color:${h.color}"><strong>${esc(h.title)}</strong><a href="index.html">Home</a><a href="more.html">${s.character?"Guide":s.page}</a>${basket ? '<button id="openBag">Cart (<span id="count">0</span>)</button>' : ""}</header><main>` +
       s[key]
         .filter((b) => !b.hidden)
         .map((b, i) => {
@@ -253,7 +254,7 @@ function files(s, preview = false) {
             Number.isInteger(b.light) && b.light >= 30 && b.light <= 150
               ? b.light
               : 100;
-          return `<section ${preview ? 'data-id="' + b.id + '"' : ""} class="${cl} ${img ? "photo" : ""} ${b.dark ? "dark" : ""}" style="--pos:${pos}%;--light:${light}%;--p:${b.pad}px;--c:${b.color};--f:${b.font};text-align:${b.align};align-items:${b.align === "center" ? "center" : b.align === "right" ? "end" : "start"};color:${img || b.dark || (s.kind === "Restaurant" && cl === "hero") ? "white" : b.color}">${img ? '<img src="' + img + '" alt="' + esc(b.alt) + '">' : ""}${cl === "hero" ? "<small>" + esc(s.kind === "Travel" ? "FIELD NOTES" : "INTRODUCTION") + " &nbsp; / &nbsp; " + s.kind.toUpperCase() + "</small>" : cl === "item" ? "<small>0" + (i + 1) + " /</small>" : ""}<${tag}>${esc(b.title)}</${tag}><p>${esc(b.body)}</p>${b.button && b.link ? '<a href="' + esc(b.link) + '">' + esc(b.button) + " &nbsp; ↗</a>" : ""}${b.price ? "<b>₹" + (b.price / 100).toFixed(2) + "</b>" : ""}${basket && cl === "item" ? '<button class="addItem" data-sku="' + b.id + '" data-price="' + (b.price || "") + '">Add to cart</button>' : ""}</section>`;
+          return `<section ${preview ? 'data-id="' + b.id + '"' : ""} class="${cl} ${img ? "photo" : ""} ${b.dark ? "dark" : ""}" style="--pos:${pos}%;--light:${light}%;--p:${b.pad}px;--c:${b.color};--f:${b.font};text-align:${b.align};align-items:${b.align === "center" ? "center" : b.align === "right" ? "end" : "start"};color:${img || b.dark || (s.kind === "Restaurant" && cl === "hero") ? "white" : b.color}">${img ? '<img src="' + img + '" alt="' + esc(b.alt) + '">' : ""}${cl === "hero" ? "<small>" + esc(s.kind === "Travel" ? "FIELD NOTES" : "INTRODUCTION") + " &nbsp; / &nbsp; " + (s.character?"CHARACTER GUIDE":s.kind.toUpperCase()) + "</small>" : cl === "item" ? "<small>0" + (i + 1) + " /</small>" : ""}<${tag}>${esc(b.title)}</${tag}><p>${esc(b.body)}</p>${b.button && b.link ? '<a href="' + esc(b.link) + '">' + esc(b.button) + " &nbsp; ↗</a>" : ""}${b.price ? "<b>₹" + (b.price / 100).toFixed(2) + "</b>" : ""}${basket && cl === "item" ? '<button class="addItem" data-sku="' + b.id + '" data-price="' + (b.price || "") + '">Add to cart</button>' : ""}</section>`;
         })
         .join("\n") +
       "</main>" +

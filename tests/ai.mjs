@@ -71,5 +71,5 @@ const result=await generate({task:'chat',brief:'create a site'}, {AI:{run:async 
   chosen=model
   return {response:{answer:'Hello',actions:[]}}
 }}})
-assert.equal(chosen,'@cf/meta/llama-3.1-8b-instruct-fp8')
+assert.equal(chosen,'@cf/meta/llama-3.3-70b-instruct-fp8-fast')
 assert.equal(result.plan.answer,'Hello')

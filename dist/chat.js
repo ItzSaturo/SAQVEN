@@ -298,7 +298,7 @@ async function askAI(site, text, fresh, signal) {
   });
   const brief = JSON.stringify({
     instruction: text,
-    category: site.kind,
+    category: site.character?"Character fan guide":site.kind, layout:site.layout,
     task: fresh ? "create" : "edit",
     brand: site.header.title,
     page: fresh ? "home" : pg,
@@ -319,9 +319,13 @@ async function askAI(site, text, fresh, signal) {
     signal,
     body: JSON.stringify({ task: "chat", brief }),
   });
+  if(r.status===429){
+    const {code}=await r.json().catch(()=>({}))
+    throw Error((code==="platform"?"Studio-wide":"Account")+" daily AI limit reached. Resets at 05:30 IST.")
+  }
   if (r.status === 502) {
     const {code}=await r.json().catch(()=>({}))
-    throw Error(({database:"Account database unavailable.",format:"AI returned an invalid edit."})[code] || "Workers AI could not complete this request.")
+    throw Error(({timeout:"Workers AI timed out.",quota:"Cloudflare AI quota or rate limit reached.",model:"AI model unavailable. Check CF_MODEL.",permission:"Workers AI access denied.",database:"Account database unavailable.",format:"AI returned an invalid edit."})[code] || "Workers AI could not complete this request.")
   }
   if (!r.ok)
     throw Error(
@@ -386,6 +390,10 @@ async function sendChat(force = false) {
     publish(text);
     return;
   }
+  if (/^(hi|hey|hello|namaste|help)[.!? ]*$/i.test(text)){
+    notice="What would you like to build? Try “Create a cinematic fan page for Satoru Gojo” or “Make a split layout bakery site”."
+    $("q").value="";chatFeed();return
+  }
   if (!text) return $("q").focus();
   if (/^(undo|redo)$/i.test(text)) {
     $("q").value = "";
@@ -399,6 +407,7 @@ async function sendChat(force = false) {
   const fresh =
     force ||
     newIntent ||
+    (!action && /\b(anime|character|gojo|gojou|fan ?page|manga)\b/i.test(text) && !/^(who|why|what|how)\b/i.test(text)) ||
     /^(?:please |can you |could you )?(?:create|build|generate|design|make)\b.*\b(?:website|site|web site|webpage|landing page|portfolio|store|shop)\b/i.test(text) && !/^(?:make|design) (?:my|this|the) (?:site|website) (?:more |look |dark|light|blue|red|green|responsive|modern|minimal)/i.test(text) ||
     (p.name==="Altura Travel · Starter" && !action && !/^(?:what|how|why|who|where)\b/i.test(text)) ||
     (!action &&
@@ -429,6 +438,8 @@ async function sendChat(force = false) {
   try {
     let summary = "",
       tokens;
+    const layout=text.match(/\b(poster|split|magazine|classic) (?:layout|theme)\b/i)?.[1]?.toLowerCase()
+    if(layout){site.layout=layout;if(!fresh && text.split(/\s+/).length<=6){ai=false;summary="Applied the "+layout+" layout."}}
     if (ai) {
       const original=clone(site);
       try {
@@ -444,7 +455,7 @@ async function sendChat(force = false) {
             "No site was returned. Please add a detail to your request.",
         );
       applyAI(site, result.plan);
-      summary = result.plan.answer;
+      summary = result.plan.answer+(result.retried?" Recovered on retry.":"");
       tokens = result.tokens;
       verifySite(site);
       } catch (error) {
@@ -495,12 +506,13 @@ async function sendChat(force = false) {
     const note = [
       fresh
         ? "Created Home and " +
-          site.page +
+          (site.character?"Guide":site.page) +
           " for " +
           site.header.title +
           ". Review sample details."
         : "",
       summary,
+      fresh && (site.character||/images?|photos?/i.test(text))?"Choose a section in Design to search Wikimedia Commons or upload artwork you can use.":"",
       edits.length ? edits.join(" · ") + "." : "",
       /checkout|payment|booking|sign up|database/i.test(text)
         ? "Live transactions, accounts and backend services require separate setup."

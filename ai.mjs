@@ -54,14 +54,14 @@ export async function generate(input, env, signal) {
   }
   if (chat) {
     messages[0].content =
-      'You are a website editor. Reply only with a JSON object {"answer":"short plain text","actions":[{"type":"edit","page":"home","id":"hero","fields":{"title":"New title","body":"Copy"}},{"type":"append","page":"more","title":"Section","body":"Text"}]}. Use only supplied IDs or header. Allowed fields: title, body, button, align (left/center/right), color (#rrggbb), font (Georgia/Arial/monospace), dark and hidden (boolean), pad (integer 4-160). No URLs, scripts or HTML. For create, rewrite all visible copy for BOTH pages including three complementary offerings, plus requested sections. Match the language. Infer a useful visual direction and write original concise copy. Never invent factual claims, credentials or prices. For edits, change only requested fields. Respect locked sections. For questions use empty actions. Never claim to publish, process payments, or create real services. Cart and motion are handled separately. For Grocery keep the supplied product names, units and ordering for the six illustrated items. Never invent prices.';
+      'You are a website editor. Reply only with a JSON object {"answer":"short plain text","actions":[{"type":"edit","page":"home","id":"hero","fields":{"title":"New title","body":"Copy"}},{"type":"append","page":"more","title":"Section","body":"Text"}]}. Use only supplied IDs or header. Allowed fields: title, body, button, align (left/center/right), color (#rrggbb), font (Georgia/Arial/monospace), dark and hidden (boolean), pad (integer 4-160). No URLs, scripts or HTML. For character fan guides preserve the subject and write accurate profile, abilities and story notes, never business services. Do not claim images were imported. For create, rewrite all visible copy for BOTH pages including three complementary offerings, plus requested sections. Match the language. Infer a useful visual direction and write original concise copy. Never invent factual claims, credentials or prices. For edits, change only requested fields. Respect locked sections. For questions use empty actions. Never claim to publish, process payments, or create real services. Cart and motion are handled separately. For Grocery keep the supplied product names, units and ordering for the six illustrated items. Never invent prices.';
     messages[1].content = brief;
   }
   const decode = chat ? chatPlan : full ? blueprint : parse;
   let model = env.CF_MODEL?.trim();
-  if (!model || model === "@cf/meta/llama-3.1-8b-instruct") model = "@cf/meta/llama-3.1-8b-instruct-fp8";
+  if (!model || model.startsWith("@cf/meta/llama-3.1-8b-instruct")) model = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
   if (!/^@cf\/[\w-]+\/[\w.-]+$/.test(model)) throw Error("Invalid model");
-  const params = { messages, max_tokens: chat ? 2800 : full ? 1600 : 500 };
+  const params = { messages, max_tokens: chat ? 1800 : full ? 1400 : 500 };
   if (env.AI) {
     const result = await env.AI.run(model, params);
     try { return decode(result) }

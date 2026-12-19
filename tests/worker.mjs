@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const origin='https://saqven.example.workers.dev'
 const env={DB:database(':memory:'),ENABLE_AI:'yes',AI:{},ASSETS:{fetch:async req=>new Response(await readFile('dist'+new URL(req.url).pathname))}}
 const get=path=>worker.fetch(new Request(origin+path),env)
-assert.deepEqual(await (await get('/api/health')).json(),{ok:true,version:'7.0.0',ai:true,google:false,database:'ready',patch:'login-chat-1'})
+assert.deepEqual(await (await get('/api/health')).json(),{ok:true,version:'7.0.0',ai:true,google:false,database:'ready',patch:'creative-8'})
 for(const path of ['/','/studio','/meow','/passkeys.js'])assert.equal((await get(path)).status,200)
 assert.equal((await get('/api/admin')).status,403)
 assert.equal((await get('/.env')).status,404)
@@ -22,3 +22,11 @@ for(const [DB,expected] of [[undefined,'missing_binding'],[{prepare:()=>({first:
  assert.equal(res.status,503)
  assert.equal((await res.json()).database,expected)
 }
+import {reliable} from '../worker.mjs'
+let attempts=0
+const input={task:'chat',brief:'create a website'}
+const recovered=await reliable(input,{AI:{run:async()=>++attempts===1?{response:'bad'}:{response:{answer:'OK',actions:[]}}}},new AbortController().signal,async()=>true)
+assert.equal(recovered.retried,true)
+assert.equal(attempts,2)
+await assert.rejects(reliable(input,{AI:{run:async()=>{attempts++;throw Error('429 quota')}}},new AbortController().signal,async()=>true))
+assert.equal(attempts,3)

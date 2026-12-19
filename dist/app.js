@@ -402,6 +402,8 @@ function inspect() {
       "</select>";
     $("image").parentNode.before(library);
   }
+  const finder=head?null:photoSearch(b,s)
+  if(finder)$("image").parentNode.after(finder)
   if (!head && b.image) {
     $("fields")
       .querySelector("button")
@@ -439,10 +441,12 @@ function inspect() {
       a.light = Number(data.get("light"));
     }
     if (data.get("photo") && isPhoto(data.get("photo"))) {
-      a.image = data.get("photo");
+      delete a.credit; a.image = data.get("photo");
       a.alt = produce.find(([k]) => k + ".jpg" === a.image)[1];
     }
-    let f = $("image")?.files[0];
+    const upload=$("image")?.files[0]
+    const selected=finder?.selection
+    let f = upload || selected?.file;
     if (f) {
       if (f.size > 4000000 || !/^image\/(png|jpeg|webp)$/.test(f.type))
         throw Error("Use PNG, JPEG or WebP under 4 MB");
@@ -455,6 +459,8 @@ function inspect() {
       c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
       a.image = c.toDataURL("image/webp", 0.8);
       im.close();
+      delete a.credit
+      if(!upload && selected){a.credit=selected.credit;a.alt=selected.title}
     }
     if (b.id.startsWith("item")) {
       const twin = x[pg === "home" ? "more" : "home"].find(
@@ -463,7 +469,7 @@ function inspect() {
       if (twin) {
         for (const k of [
           "price",
-          ...(x.kind === "Grocery" ? ["title", "body", "image", "alt"] : []),
+          ...(x.kind === "Grocery" ? ["title", "body", "image", "alt","credit"] : []),
         ])
           if (a[k] !== b[k]) {
             if (twin.locked)
