@@ -21,6 +21,7 @@ assert.throws(() => configure(made, { ...db, uuid: crypto.randomUUID() }));
 assert.throws(() =>
   configure({ ...old, vars: { CLIENT_SECRET: "fixture" } }, db),
 );
+assert.throws(()=>configure({...old,vars:{ADMIN_LOGIN_PS:"fixture"}},db));
 const base = mkdtempSync(join(tmpdir(), "saqven test "));
 try {
   const dir = join(base, "checkout");

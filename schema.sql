@@ -28,3 +28,6 @@ CREATE INDEX IF NOT EXISTS sessions_account ON sessions(account);
 CREATE TABLE IF NOT EXISTS controls(feature TEXT PRIMARY KEY, paused INTEGER NOT NULL CHECK(paused IN (0,1)));
 CREATE TABLE IF NOT EXISTS migrations(version INTEGER PRIMARY KEY, applied TEXT NOT NULL);
 INSERT OR IGNORE INTO migrations VALUES(19,datetime('now'));
+CREATE TABLE IF NOT EXISTS admin_sessions(digest TEXT PRIMARY KEY, expires INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS admin_session_expiry ON admin_sessions(expires);
+INSERT OR IGNORE INTO migrations VALUES(1901,datetime('now'));

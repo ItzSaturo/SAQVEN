@@ -108,7 +108,7 @@ export function configure(old, db) {
   );
   check(
     !Object.keys(old.vars || {}).some((k) =>
-      /secret|password|token|private|api_key/i.test(k),
+      /secret|password|ADMIN_LOGIN_|token|private|api_key/i.test(k),
     ),
     "Move credentials out of Wrangler vars and rotate exposed values first.",
   );
@@ -272,11 +272,11 @@ async function main() {
       ...conf,
     ]);
     check(
-      sql("SELECT version FROM migrations WHERE version=19")[0]?.version === 19,
+      sql("SELECT version FROM migrations WHERE version=1901")[0]?.version === 1901,
       "Migration check failed.",
     );
     sql(
-      "SELECT p.document,h.revision,c.paused,o.event FROM projects p,project_history h,controls c,operations o LIMIT 0",
+      "SELECT p.document,h.revision,c.paused,o.event,a.digest,a.expires FROM projects p,project_history h,controls c,operations o,admin_sessions a LIMIT 0",
     );
     console.log(
       "Migration verified. To inspect the staged content in another terminal run git -C " +
@@ -299,7 +299,7 @@ async function main() {
       [
         "commit",
         "-m",
-        "SAQVEN V19 - project recovery, D1 migration and access controls",
+        "SAQVEN V19.1 - separate administrator sign-in and D1 sessions",
       ],
       dir,
     );

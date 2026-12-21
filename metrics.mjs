@@ -1,4 +1,5 @@
-import { owner, gate, event, query, throttle, limit } from "./guards.mjs";
+import { adminSession, adminAuth } from "./admin-auth.mjs";
+import { gate, event, query, throttle, limit } from "./guards.mjs";
 
 export async function metrics(req, env) {
   const url = new URL(req.url),
@@ -51,12 +52,10 @@ export async function metrics(req, env) {
       .run();
     return reply({ tracked: true });
   }
-  const user = await owner(req, env);
-  if (!user)
-    return reply(
-      { error: "Restricted. Sign in again as the configured owner." },
-      403,
-    );
+  if (path === "/api/admin/login" || path === "/api/admin/logout")
+    return adminAuth(req, env);
+  const user = await adminSession(req, env);
+  if (!user) return reply({ error: "Admin sign-in required." }, 403);
   if (path === "/api/admin/control" && req.method === "POST") {
     if (
       !req.headers.get("content-type")?.startsWith("application/json") ||
@@ -113,6 +112,7 @@ export async function metrics(req, env) {
     "SELECT event,created FROM operations ORDER BY id DESC LIMIT 20",
   ).all();
   return reply({
+    expires: user.expires,
     counts: {
       ...counts,
       ...daily,

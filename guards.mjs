@@ -1,4 +1,4 @@
-import { hash, session, cookie, key } from "./auth.mjs";
+import { hash } from "./auth.mjs";
 export const query = (env, sql, ...params) =>
   env.DB.prepare(sql).bind(...params);
 export const reply = (data, status = 200) =>
@@ -54,19 +54,6 @@ export async function record(env, ...args) {
   } catch {
     console.warn("Event unavailable");
   }
-}
-export async function owner(req, env) {
-  const user = await session(req, env);
-  if (!env.ADMIN_ACCOUNT_ID || user?.id !== env.ADMIN_ACCOUNT_ID) return null;
-  const sid = await hash(cookie(req, key(req, "sid")));
-  const active = await query(
-    env,
-    "SELECT expires FROM sessions WHERE hash=? AND account=?",
-    sid,
-    user.id,
-  ).first();
-  if (!active || active.expires < Date.now() + 604800000 - 900000) return null;
-  return user;
 }
 // One conditional write, so competing requests cannot both take the last slot.
 // Sum of today's account totals becomes the shared counter in V19.

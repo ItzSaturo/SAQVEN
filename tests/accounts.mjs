@@ -66,14 +66,15 @@ for (let provider of ["google", "github"]) {
     (await worker.fetch(request("/api/admin", cookie), env)).status,
     403,
   );
+  // Legacy owner IDs no longer authorize the dashboard.
   env.ADMIN_ACCOUNT_ID = user.id;
   assert.equal(
     (await worker.fetch(request("/api/admin", cookie), env)).status,
-    200,
+    403,
   );
   assert.equal(
     (await worker.fetch(request("/api/admin/login", cookie, true), env)).status,
-    403,
+    503,
   );
   for (let i = 0; i < 6; i++)
     assert.equal(

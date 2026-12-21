@@ -1,6 +1,6 @@
 {
   "name": "saqven-studio",
-  "version": "19.0.0",
+  "version": "19.1.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,8 +8,8 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node tests/ai.mjs && node tests/accounts.mjs && node tests/release.mjs && node tests/worker.mjs && node tests/v18.mjs && node tests/v19.mjs && node tests/upgrade.mjs",
-    "build": "node --check dist/app.js && node --check dist/site.js && node --check server.mjs && node --check ai.mjs && node --check release.mjs && node --check dist/release.js && node --check worker.mjs && node --check builder.mjs && node --check dist/builder.js && node --check dist/engine.js && node --check dist/launch.js && node --check upgrade.mjs && node --check projects.mjs && node --check metrics.mjs && node --check guards.mjs && node --check dist/admin.js && node --check passkeys.mjs",
+    "test": "node tests/ai.mjs && node tests/accounts.mjs && node tests/release.mjs && node tests/worker.mjs && node tests/v18.mjs && node tests/v19.mjs && node tests/upgrade.mjs && node tests/admin.mjs",
+    "build": "node --check dist/app.js && node --check dist/site.js && node --check server.mjs && node --check ai.mjs && node --check release.mjs && node --check dist/release.js && node --check worker.mjs && node --check builder.mjs && node --check dist/builder.js && node --check dist/engine.js && node --check dist/launch.js && node --check upgrade.mjs && node --check projects.mjs && node --check metrics.mjs && node --check guards.mjs && node --check dist/admin.js && node --check passkeys.mjs && node --check admin-auth.mjs",
     "publish-online": "node deploy.mjs",
     "check:cloudflare": "wrangler deploy --dry-run"
   },

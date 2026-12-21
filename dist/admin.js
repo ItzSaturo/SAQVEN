@@ -20,38 +20,114 @@ function button(label, fn) {
   el.onclick = fn;
   $("tools").append(el);
 }
-async function load() {
+
+let expiry,
+  revision = 0;
+function clear() {
+  clearTimeout(expiry);
+  $("dashboard").hidden = true;
+  $("login").hidden = true;
+  $("notice").textContent = "";
+  $("password").value = "";
   for (const id of ["numbers", "tools", "log"]) $(id).replaceChildren();
+}
+function signIn(message = "") {
+  revision++;
+  clear();
+  $("login").hidden = false;
+  $("error").textContent = message;
+  $("submit").disabled = false;
+}
+async function send(path, data) {
+  return fetch("/api/admin/" + path, {
+    method: "POST",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+}
+$("login").onsubmit = async (e) => {
+  e.preventDefault();
+  if ($("submit").disabled) return;
+  $("submit").disabled = true;
+  $("error").textContent = "";
+  const serial = ++revision;
+  try {
+    const pending = send("login", {
+      username: $("username").value,
+      password: $("password").value,
+    });
+    $("password").value = "";
+    const res = await pending;
+    if (serial !== revision) return;
+    if (!res.ok) {
+      const result = await res.json().catch(() => ({}));
+      if (serial === revision)
+        signIn(result.error || "Sign-in unavailable. Check database setup.");
+      return;
+    }
+    $("login").reset();
+    await load();
+  } catch {
+    if (serial === revision) signIn("Could not reach SAQVEN. Try again.");
+  }
+};
+async function load() {
+  const serial = ++revision;
+  clear();
+  $("notice").textContent = "Checking session…";
   try {
     const r = await fetch("/api/admin", { cache: "no-store" });
+    if (serial !== revision) return;
+    if (r.status === 403) return signIn();
     if (!r.ok) throw Error();
-    const { counts, log, paused } = await r.json();
-    $("notice").textContent =
-      "Daily totals use UTC. Visitor counts are estimates. Pausing a feature blocks new requests. Resuming respects the Worker configuration.";
+    const { counts, log, paused, expires } = await r.json();
+    if (serial !== revision) return;
+    const remaining =
+      expires - (Date.parse(r.headers.get("date")) || Date.now());
+    if (!Number.isFinite(remaining) || remaining <= 0)
+      return signIn("Your session expired.");
+    expiry = setTimeout(
+      () => signIn("Your session expired. Please sign in again."),
+      Math.min(900000, remaining),
+    );
+    $("notice").textContent = "";
+    $("dashboard").hidden = false;
     button("Refresh", load);
     for (const feature of ["ai", "publishing"]) {
       const label =
         (paused[feature] ? "Resume " : "Pause ") +
-        (feature === "ai" ? "AI" : feature);
+        (feature === "ai" ? "AI" : "publishing");
       button(label, async () => {
         if (!confirm(label + " for this entire studio?")) return;
         try {
-          const res = await fetch("/api/admin/control", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ feature, paused: !paused[feature] }),
+          const response = await send("control", {
+            feature,
+            paused: !paused[feature],
           });
-          if (!res.ok) throw Error();
+          if (serial !== revision) return;
+          if (response.status === 403) return signIn("Please sign in again.");
+          if (!response.ok) throw Error();
           await load();
         } catch {
-          $("notice").textContent =
-            "Change failed. Refresh and check your session.";
+          if (serial === revision)
+            $("notice").textContent =
+              "Change failed. Refresh and check the current setting.";
         }
       });
     }
     button("Sign out", async () => {
-      await fetch("/auth/logout", { method: "POST" });
-      location.replace("/");
+      ++revision;
+      clear();
+      try {
+        const res = await send("logout", {});
+        if (!res.ok) throw Error();
+        signIn();
+      } catch {
+        signIn(
+          "Sign-out could not be confirmed. Reload and retry before leaving this device.",
+        );
+      }
     });
     for (const [key, label] of Object.entries(labels)) {
       const card = document.createElement("section"),
@@ -69,8 +145,15 @@ async function load() {
       $("log").append(li);
     }
   } catch {
-    $("notice").textContent =
-      "Restricted dashboard. Sign in again with the configured owner account. Owner access expires 15 minutes after sign-in.";
+    if (serial === revision)
+      signIn("Dashboard unavailable. Check your database setup.");
   }
 }
+window.addEventListener("pagehide", () => {
+  revision++;
+  clear();
+});
 window.addEventListener("pageshow", load);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !$("dashboard").hidden) load();
+});

@@ -30,7 +30,12 @@ export default {
         Date.now() - 30 * 86400000,
       ),
     ]);
-    for (const table of ["sessions", "challenges", "throttles"])
+    for (const table of [
+      "sessions",
+      "admin_sessions",
+      "challenges",
+      "throttles",
+    ])
       await env.DB.prepare("DELETE FROM " + table + " WHERE expires<=?")
         .bind(Date.now())
         .run();
@@ -131,8 +136,8 @@ async function route(req, env) {
         {
           ok: database === "ready",
           database,
-          version: "19.0.0",
-          patch: "studio-19",
+          version: "19.1.0",
+          patch: "studio-19.1",
           ai: !!env.AI && env.ENABLE_AI === "yes",
           google: !!(
             env.GOOGLE_CLIENT_ID?.trim() && env.GOOGLE_CLIENT_SECRET?.trim()
@@ -146,11 +151,11 @@ async function route(req, env) {
     if (!env.DB?.prepare) return report("missing_binding");
     try {
       const row = await env.DB.prepare(
-        "SELECT COUNT(*) AS total FROM sqlite_master WHERE type='table' AND name IN ('accounts','sessions','usage','visits','sales','subscriptions','releases','passkeys','challenges','throttles','projects','project_history','controls','operations','migrations')",
+        "SELECT COUNT(*) AS total FROM sqlite_master WHERE type='table' AND name IN ('accounts','sessions','usage','visits','sales','subscriptions','releases','passkeys','challenges','throttles','projects','project_history','controls','operations','migrations','admin_sessions')",
       ).first();
-      if (row?.total !== 15) return report("missing_tables");
+      if (row?.total !== 16) return report("missing_tables");
       const migration = await env.DB.prepare(
-        "SELECT version FROM migrations WHERE version=19",
+        "SELECT version FROM migrations WHERE version=1901",
       ).first();
       await env.DB.prepare(
         "SELECT owner,document,updated,revision,deleted FROM projects LIMIT 0",
@@ -218,6 +223,13 @@ async function route(req, env) {
         scripts +
         "; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://upload.wikimedia.org; connect-src 'self' data: https://commons.wikimedia.org https://upload.wikimedia.org; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
     );
+    if (url.pathname === "/admin.html") {
+      h.set("Cache-Control", "private, no-store");
+      h.set(
+        "Content-Security-Policy",
+        "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
+      );
+    }
     if (classic && r.status === 200) {
       const html = (await r.text()).replace(
         '<script src="app.js">',

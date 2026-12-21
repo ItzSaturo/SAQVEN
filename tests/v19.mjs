@@ -45,6 +45,8 @@ async function login(user) {
 const A = await login(alice),
   B = await login(bob);
 env.ADMIN_ACCOUNT_ID = alice;
+env.ADMIN_LOGIN_USR = "TestOwner";
+env.ADMIN_LOGIN_PS = crypto.randomUUID();
 const call = (path, cookie = "", data, from = origin) => {
   const body = JSON.stringify(data);
   return worker.fetch(
@@ -124,12 +126,19 @@ assert.equal((await (await call(read, A)).json()).site.name, "Version 8");
 const plan = { prompt: "Demo", task: "plan", count: 2 };
 assert.equal((await call("/api/builder", A, plan)).status, 200);
 assert.equal((await call("/api/admin", B)).status, 403);
+assert.equal((await call("/api/admin", A)).status, 403);
+const auth = await call("/api/admin/login", "", {
+  username: env.ADMIN_LOGIN_USR,
+  password: env.ADMIN_LOGIN_PS,
+});
+assert.equal(auth.status, 200);
+const admin = auth.headers.get("set-cookie").split(";")[0];
 const pause = { feature: "ai", paused: true };
 assert.equal((await call("/api/admin/control", B, pause)).status, 403);
-assert.equal((await call("/api/admin/control", A, pause)).status, 200);
+assert.equal((await call("/api/admin/control", admin, pause)).status, 200);
 assert.equal((await call("/api/builder", A, plan)).status, 503);
 assert.equal(
-  (await call("/api/admin/control", A, { ...pause, paused: false })).status,
+  (await call("/api/admin/control", admin, { ...pause, paused: false })).status,
   200,
 );
 assert.equal(await admission(env, alice), null);
@@ -149,7 +158,7 @@ for (const path of [
   "/api/builderusage",
   "/api/health",
 ]) {
-  const r = await call(path, A);
+  const r = await call(path, path === "/api/admin" ? admin : A);
   assert.equal(r.status, 200);
   assert.match(r.headers.get("cache-control"), /no-store/);
 }

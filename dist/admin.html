@@ -1,23 +1,65 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  />
-  <title>SAQVEN · Operations</title
-  ><link rel="stylesheet" href="/welcome.css" />
-  <nav>
-    <a href="/">SAQVEN</a><a href="/builder">Builder</a
-    ><a href="/studio#login">Account</a>
-  </nav>
-  <main id="analytics">
-    <small>OWNER ACCESS</small>
-    <h2>Studio activity</h2>
-    <p id="notice" role="status">Checking session…</p>
-    <div id="tools"></div>
-    <div id="numbers" class="grid"></div>
-    <h3>Recent operations</h3>
-    <ol id="log"></ol>
-  </main>
-  <script src="/admin.js"></script>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>SAQVEN · Administrator</title>
+    <link rel="stylesheet" href="/admin.css" />
+    <script defer src="/admin.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="/"
+        ><svg width="27" height="27" viewBox="0 0 30 30" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M1 15 11 2H29L23 10H14L10 15ZM29 15 19 28H1L7 20H16L20 15Z"
+          /></svg
+        >SAQVEN</a
+      ><a href="/builder">Back to Studio ↗</a>
+    </header>
+    <main>
+      <form id="login" method="post" action="/api/admin/login" hidden>
+        <small>Administrator</small>
+        <h1>Sign in</h1>
+        <p>Use your private admin credentials to manage SAQVEN.</p>
+        <label for="username">Username</label
+        ><input
+          id="username"
+          name="username"
+          autocomplete="username"
+          maxlength="128"
+          required
+          autocapitalize="none"
+          spellcheck="false"
+        />
+        <label for="password">Password</label
+        ><input
+          id="password"
+          name="password"
+          autocomplete="current-password"
+          type="password"
+          maxlength="256"
+          required
+        />
+        <button id="submit">Sign in to dashboard →</button>
+        <p role="alert" id="error"></p>
+      </form>
+      <div id="dashboard" hidden>
+        <small>Administrator</small>
+        <h1>Studio activity</h1>
+        <p>
+          Daily totals use UTC. Visitors are estimates. Pauses apply to new
+          requests.
+        </p>
+        <div id="tools"></div>
+        <div id="numbers"></div>
+        <h2>Recent activity</h2>
+        <ol id="log"></ol>
+      </div>
+      <p id="notice" role="status">Checking session…</p>
+      <noscript>Enable JavaScript to use this dashboard.</noscript>
+    </main>
+  </body>
 </html>
