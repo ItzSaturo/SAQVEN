@@ -15,7 +15,7 @@ async function sendRelease(action, request, approval) {
 }
 function publish(command = "") {
 if(!account.local&&!account.user)return profile()
-if(account.releases===false)return dialog('Export website','<p>Connected publishing is unavailable. Download the complete static website.</p><button class=prime onclick="pack()">Export ZIP</button>')
+if(account.releases===false)return dialog('Export website','<p>Connected publishing is unavailable. Download the complete static website.</p><button class=prime data-sq="export">Export ZIP</button>')
 
   const revision = p.at + 1,
     stamp = p.stamp,
@@ -30,11 +30,11 @@ if(account.releases===false)return dialog('Export website','<p>Connected publish
 <label><input type=checkbox id=gh> GitHub · new branch</label>
 <fieldset id=gitFields><label>Initialized repository<input placeholder="owner/repository" id=repo></label><label>Fine-grained token · repository contents write<input type=password autocomplete=off id=gitKey></label></fieldset>
 <label><input type=checkbox id=cf> Cloudflare · new public website</label>
-<fieldset id=cloudFields><label>Account ID<input id=accountId></label><label>API token · Workers Scripts edit<input type=password autocomplete=off id=cloudKey></label>
+<fieldset id=cloudFields><p><a target=_blank rel=noopener href="https://dash.cloudflare.com/sign-up">Create a Cloudflare account</a> or use an existing account. Your token is used for this release only.</p><label>Account ID<input id=accountId placeholder="32-character account ID"></label><label>API token · Workers Scripts edit<input type=password autocomplete=off id=cloudKey></label>
 <details><summary>Connect an unused hostname (optional)</summary><p>Requires an active Cloudflare zone in this account, zone and DNS read access, and domain management permission. Existing DNS records block this operation.</p>
 <label>Hostname<input id=domain placeholder="www.example.com"></label><label>Zone ID<input id=zone></label></details></fieldset>
-<button class=prime id=check>Check connections</button>
-</form><p id=releaseStatus role=status></p><div id=confirm></div><hr><button onclick="pack()">Download ZIP</button><small> Also works with manual static hosts.</small>`,
+<details><summary>Cloudflare setup checklist</summary><ol><li>Sign in or create your Cloudflare account.</li><li>Open Workers & Pages and copy your Account ID.</li><li>Create a scoped API token with Workers Scripts edit.</li><li>Paste both values here and use Check connections.</li></ol></details><button class=prime id=check>Check connections</button>
+</form><p id=releaseStatus role=status></p><div id=confirm></div><hr><button data-sq="export">Download ZIP</button><small> Also works with manual static hosts.</small>`,
   );
   const form = $("connect"),
     status = $("releaseStatus"),

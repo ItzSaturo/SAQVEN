@@ -1,5 +1,6 @@
+import worker from "./worker.mjs";
 import { release } from "./release.mjs";
-import {passkeys} from "./passkeys.mjs";
+import { passkeys } from "./passkeys.mjs";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { generate } from "./ai.mjs";
@@ -7,6 +8,7 @@ const host = "127.0.0.1:4173";
 import { database } from "./sqlite.mjs";
 import { auth } from "./auth.mjs";
 import { metrics } from "./metrics.mjs";
+import { builderAPI } from "./builder.mjs";
 const config = {
   LOCAL_ONLY: true,
   ...process.env,
@@ -23,15 +25,63 @@ http
       });
       res.end(data);
     }
-    if (![host,"localhost:4173"].includes(req.headers.host))return send(403);
-const base="http://"+req.headers.host
-const scoped={...config,APP_ORIGIN:base}
-if(req.url==="/auth/passkey"){
-try{let body="";for await(const chunk of req){body+=chunk;if(body.length>32000)return send(413)}
-let r=await passkeys(new Request(base+req.url,{method:req.method,body:body||undefined,headers:req.headers}),scoped)
-res.writeHead(r.status,{...Object.fromEntries(r.headers),"set-cookie":r.headers.getSetCookie()});res.end(await r.text())}catch{send(400)}return}
+    if (![host, "localhost:4173"].includes(req.headers.host)) return send(403);
+    const base = "http://" + req.headers.host;
+    const scoped = { ...config, APP_ORIGIN: base };
+    if (req.url === "/auth/passkey") {
+      try {
+        let body = "";
+        for await (const chunk of req) {
+          body += chunk;
+          if (body.length > 32000) return send(413);
+        }
+        let r = await passkeys(
+          new Request(base + req.url, {
+            method: req.method,
+            body: body || undefined,
+            headers: req.headers,
+          }),
+          scoped,
+        );
+        res.writeHead(r.status, {
+          ...Object.fromEntries(r.headers),
+          "set-cookie": r.headers.getSetCookie(),
+        });
+        res.end(await r.text());
+      } catch {
+        send(400);
+      }
+      return;
+    }
 
     res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    if (
+      ["/api/builder", "/api/projects", "/api/builderusage"].includes(
+        new URL(req.url, base).pathname,
+      )
+    ) {
+      try {
+        let chunks = [],
+          size = 0;
+        for await (const chunk of req) {
+          size += chunk.length;
+          if (size > 900000) return send(413);
+          chunks.push(chunk);
+        }
+        const reply = await builderAPI(
+          new Request(base + req.url, {
+            method: req.method,
+            headers: req.headers,
+            body: size ? Buffer.concat(chunks) : undefined,
+          }),
+          scoped,
+        );
+        return send(reply.status, await reply.text(), "application/json");
+      } catch {
+        return send(503);
+      }
+    }
     if (req.url === "/api/region")
       return send(
         200,
@@ -133,32 +183,41 @@ res.writeHead(r.status,{...Object.fromEntries(r.headers),"set-cookie":r.headers.
       }
       return;
     }
-    let path = new URL(req.url, "http://" + host).pathname;
-    let file =
-      path === "/"
-        ? "welcome.html"
-        : path === "/studio"
-          ? "index.html"
-          : path === "/meow"
-            ? "admin.html"
-            : path.slice(1);
+    // Use the hosted HTML policy and nonce generation on loopback too.
     if (
       req.method !== "GET" ||
-      !/^([a-z]+)\.(html|css|js|webp|jpg)$/.test(file)
+      !/^\/(?:|studio|builder|meow|[a-z]+\.(?:html|css|js|webp|jpg))$/.test(
+        req.url.split("?")[0],
+      )
     )
       return send(404);
+    const origin = "https://loopback.invalid";
     try {
-      send(
-        200,
-        await readFile(new URL("./dist/" + file, import.meta.url)),
-        {
-          html: "text/html; charset=utf-8",
-          css: "text/css",
-          js: "text/javascript",
-          webp: "image/webp",
-          jpg: "image/jpeg",
-        }[file.split(".")[1]],
-      );
+      const result = await worker.fetch(new Request(origin + req.url), {
+        APP_ORIGIN: origin,
+        ASSETS: {
+          fetch: async (request) => {
+            const path = new URL(request.url).pathname;
+            if (!/^\/[a-z]+\.(?:html|css|js|webp|jpg)$/.test(path))
+              return new Response(null, { status: 404 });
+            const type = {
+              html: "text/html; charset=utf-8",
+              css: "text/css",
+              js: "text/javascript",
+              webp: "image/webp",
+              jpg: "image/jpeg",
+            }[path.split(".")[1]];
+            return new Response(
+              await readFile(new URL("./dist" + path, import.meta.url)),
+              { headers: { "Content-Type": type } },
+            );
+          },
+        },
+      });
+      const headers = Object.fromEntries(result.headers);
+      delete headers["strict-transport-security"];
+      res.writeHead(result.status, headers);
+      res.end(Buffer.from(await result.arrayBuffer()));
     } catch {
       send(404);
     }

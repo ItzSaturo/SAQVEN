@@ -8,3 +8,15 @@ accounts.sqlite*
 .dev.vars*
 .saqven-name
 wrangler.online.json
+.env.*
+!.env.example
+*.sqlite*
+*.db
+*.sql
+!schema.sql
+*.pem
+*.key
+*.log
+backups/
+checkout-*/
+__pycache__/

@@ -224,6 +224,7 @@ function files(s, preview = false) {
   if (credits) out["PHOTO-CREDITS.txt"] = credits;
   const basket = s.cart === true ? "(" + setupBasket.toString() + ")()" : "";
   if (basket && !preview) out["cart.js"] = basket;
+  if (s.payment?.provider === "razorpay" && !preview) out["payments.js"] = paymentRuntime(s.payment);
   const runtime="("+installActions.toString()+")()"
   if(!preview)out["interactions.js"]=runtime
   for (let key of ["home", "more"]) {
@@ -261,18 +262,19 @@ function files(s, preview = false) {
         })
         .join("\n") +
       "</main>" + actionFooter(s) +
-      (preview?'<script nonce="preview">'+runtime+'</script>':'<script src="interactions.js"></script>') +
+      (preview?'<script nonce="'+sqNonce+'">'+runtime+'</script>':'<script src="interactions.js"></script>') +
       (credits
         ? '<details style="padding:20px"><summary>Photo credits</summary><p style="font-size:12px">' +
           esc(credits) +
           "</p></details>"
         : "") +
       (basket
-        ? '<dialog id="bag"><button>Close</button><h2>Your cart</h2><div></div><p>Shopping list only. Orders are unavailable.</p><output style="display:block" aria-live=polite></output></dialog>' +
+        ? '<dialog id="bag"><button>Close</button><h2>Your cart</h2><div></div><p>' + (s.payment?.provider === "razorpay" ? "Checkout uses the site owner's configured payment endpoint." : "Shopping list only. Orders are unavailable.") + '</p><output style="display:block" aria-live=polite></output>' + (s.payment?.provider === "razorpay" ? '<button id="sq-checkout" class="prime">Checkout</button>' : '') + '</dialog>' +
           (preview
-            ? '<script nonce="preview">' + basket + "</script>"
+            ? '<script nonce="'+sqNonce+'">' + basket + "</script>"
             : '<script src="cart.js"></script>')
         : "") +
+      (s.payment?.provider === "razorpay" ? (preview ? '<script nonce="'+sqNonce+'">' + paymentRuntime(s.payment) + '</script>' : '<script src="payments.js"></script>') : '') +
       "</body></html>";
   }
   return out;

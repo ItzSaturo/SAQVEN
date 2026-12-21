@@ -3,56 +3,21 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>SAQVEN • Analytics</title
+  />
+  <title>SAQVEN · Operations</title
   ><link rel="stylesheet" href="/welcome.css" />
-  <nav><a href="/">◩ SAQVEN</a><a href="/studio">Studio ↗</a></nav>
+  <nav>
+    <a href="/">SAQVEN</a><a href="/builder">Builder</a
+    ><a href="/studio#login">Account</a>
+  </nav>
   <main id="analytics">
-    <small>ADMINISTRATION</small>
-    <div id="result" aria-live="polite">Checking access…</div>
+    <small>OWNER ACCESS</small>
+    <h2>Studio activity</h2>
+    <p id="notice" role="status">Checking session…</p>
+    <div id="tools"></div>
+    <div id="numbers" class="grid"></div>
+    <h3>Recent operations</h3>
+    <ol id="log"></ol>
   </main>
-  <script>
-    const result = document.querySelector("#result");
-    async function load() {
-      try {
-        let response = await fetch("/api/admin", { cache: "no-store" }),
-          { local, counts } = await response.json();
-        if(!response.ok){result.innerHTML='<h2>Restricted dashboard</h2><p>Sign in with the assigned owner account in Studio.</p><a class=cta href="/studio#login">Open Studio</a>';return}
-result.innerHTML=
-          '<h2>Studio activity</h2><button onclick="load()">Refresh</button> <button id=out>Sign out</button><div class=grid></div><p>Visitors are estimated by browser cookie. Views count home and Studio loads. Today uses UTC. Hosted AI attempts include failed requests. Billing is offline. Revenue and buyers reflect only recorded sales.</p>';
-        for (let [key, label] of Object.entries({
-          browsers: "Unique browsers",
-          views: "Page views",
-          today: "Visitors today",
-          accounts: "Accounts",
-          buyers: "Buyers",
-          revenue: "Recorded revenue",
-          attempts: "Hosted AI attempts",
-        })) {
-          let card = document.createElement("section");
-          card.innerHTML =
-            "<small>" +
-            label +
-            "</small><h3>" +
-            (key === "revenue"
-              ? "₹" + (counts[key] / 100).toFixed(2)
-              : counts[key]) +
-            "</h3>";
-          document.querySelector(".grid").append(card);
-        }
-        document.querySelector("#out").onclick = async () => {
-          await fetch("/auth/logout", {
-            method: "POST",
-          });
-          location.replace("/meow");
-        };
-      } catch {
-        result.textContent =
-          "Dashboard unavailable. Check server and database configuration.";
-      }
-    }
-    load();
-    onpageshow = (e) => {
-      if (e.persisted) location.reload();
-    };
-  </script>
+  <script src="/admin.js"></script>
 </html>

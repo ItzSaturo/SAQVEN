@@ -9,10 +9,10 @@ function chatFeed() {
     .slice(0, p.at + 1)
     .filter((x) => x.ask)
     .slice(-18);
-  feed.innerHTML = `<div class="row"><b>✦ SAQVEN</b><i></i><button onclick="newChat()">${newIntent ? "← Cancel" : "＋ New site"}</button></div>`;
+  feed.innerHTML = `<div class="row"><b>✦ SAQVEN</b><i></i><button data-sq="start">${newIntent ? "← Cancel" : "＋ New site"}</button></div>`;
   if (newIntent || !turns.length) {
     feed.innerHTML +=
-      '<h3>What do you want to build?</h3><p>Describe a site and press Enter. Later, type changes in the same chat.</p><button onclick="example(this,true)">A grocery store called Green Basket</button><button onclick="example(this,true)">A bakery called Flour</button><button onclick="example(this,true)">Photography portfolio for Mira</button>';
+      '<h3>What do you want to build?</h3><p>Describe a site and press Enter. Later, type changes in the same chat.</p><button data-sq="idea">A grocery store called Green Basket</button><button data-sq="idea">A bakery called Flour</button><button data-sq="idea">Photography portfolio for Mira</button>';
     if (!newIntent)
       feed.innerHTML +=
         "<hr><small>OPEN PROJECT</small><h3>" +
@@ -31,7 +31,7 @@ function chatFeed() {
   }
   if (!newIntent)
     feed.innerHTML +=
-      '<div class=hints><button onclick="example(this)">Make it dark</button><button onclick="example(this)">Add a cart</button><button onclick="example(this)">Add an FAQ</button><button onclick="publish()">Deploy ↗</button></div>';
+      '<div class=hints><button data-sq="example">Make it dark</button><button data-sq="example">Add a cart</button><button data-sq="example">Add an FAQ</button><button data-sq="publish">Deploy ↗</button></div>';
   $("progress").textContent = notice;
   $("q").placeholder = newIntent
     ? "Describe your new site…"
@@ -104,6 +104,11 @@ function localChanges(site, text, fresh) {
       ? hero
       : active;
   let changes = [];
+  if (/\brazorpay\b/i.test(text) && !/remove|disable|without/i.test(text)) {
+    site.cart = true;
+    site.payment = { provider: "razorpay", mode: "test", currency: /\busd|dollar/i.test(text) ? "USD" : "INR", endpoint: "/api/payment/order" };
+    changes.push("configured a Razorpay checkout scaffold in test mode");
+  }
   if (
     /\b(payments?|checkout|upi)\b/i.test(text) &&
     !site.cart &&
@@ -473,7 +478,7 @@ async function sendChat(force = false) {
       ai
         ? text
             .match(
-              /\b(?:add |remove |no |without )?(?:shopping cart|cart|checkout|payment|upi|animations?|motion)\b/gi,
+              /\b(?:add |remove |no |without )?(?:shopping cart|cart|checkout|payment|razorpay|upi|animations?|motion)\b/gi,
             )
             ?.join(" ") || ""
         : text,

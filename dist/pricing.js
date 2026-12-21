@@ -30,11 +30,11 @@ function offerCards({ index }) {
         "<section><small>" +
         name +
         " · " +
-        (i ? "Planned" : "Available") +
+        (i ? "Coming later" : "Available") +
         "</small><h3>" +
         offers[i][index] +
         "</h3><p>" +
         description +
         "</p>" +
-        (i?'':document.getElementById("regional")?'<a class=cta href="/studio">Start free →</a>':'<button onclick="D.close()">Continue with Free</button>')+"</section>").join("")
+        (i?'<button type=button disabled>Billing paused</button>':document.getElementById("regional")?'<a class=cta href="/studio">Start free →</a>':'<button data-sq="close">Continue with Free</button>')+"</section>").join("")+ '<p id=billing-status role=status></p>'
 }

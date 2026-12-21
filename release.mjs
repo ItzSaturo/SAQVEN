@@ -1,4 +1,6 @@
 import { session } from "./auth.mjs";
+import { staticZip } from "./staticzip.mjs";
+import { gate, throttle } from "./guards.mjs";
 const sha = async (data) =>
   Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", data)), (v) =>
     v.toString(16).padStart(2, "0"),
@@ -57,7 +59,9 @@ async function api(call, url, token, method = "GET", body) {
 export async function release(req, env, call = fetch) {
   const local =
     env.LOCAL_ONLY === true &&
-    ["http://127.0.0.1:4173","http://localhost:4173"].includes(new URL(req.url).origin);
+    ["http://127.0.0.1:4173", "http://localhost:4173"].includes(
+      new URL(req.url).origin,
+    );
   if (
     req.method !== "POST" ||
     req.headers.get("origin") !== env.APP_ORIGIN ||
@@ -73,32 +77,50 @@ export async function release(req, env, call = fetch) {
     Number(req.headers.get("content-length")) > 16000000
   )
     return json({ error: "Use ZIP export for larger projects." }, 413);
+  if (!(await gate(env, "publishing")))
+    return json({ error: "Publishing paused by owner." }, 503);
+  if (!(await throttle(req, env, "release", 12, 60, user.id)))
+    return json({ error: "Too many release requests." }, 429);
   let consumed = false,
     id,
     receipt = {};
   try {
     const { action, request, approval } = await req.json();
     requireOK(["review", "publish"].includes(action), "Invalid action.");
-    const { github, cloud, assets, revision } = request;
+    const { github, cloud, netlify, vercel, assets, revision } = request;
     requireOK(
-      (github || cloud) && Number.isSafeInteger(revision) && revision > 0,
+      (github || cloud || netlify || vercel) &&
+        Number.isSafeInteger(revision) &&
+        revision > 0,
       "Choose a destination.",
     );
     requireOK(
       assets &&
         Object.hasOwn(assets, "index.html") &&
-        Object.keys(assets).length <= 24,
-      "Expected 1–24 static files.",
+        Object.keys(assets).length <= 64,
+      "Expected 1–64 static files.",
     );
+    requireOK(
+      !(vercel || netlify) ||
+        [github, cloud, netlify, vercel].filter(Boolean).length === 1,
+      "Review this provider separately.",
+    );
+    for (const provider of [github, cloud, netlify, vercel].filter(Boolean))
+      requireOK(
+        typeof provider.token === "string" &&
+          /^[!-~]{1,4096}$/.test(provider.token),
+        "Use a valid scoped token.",
+      );
     const entries = Object.entries(assets);
     for (const [path, value] of entries) {
       requireOK(
-        /^(index\.html|more\.html|404\.html|style\.css|cart\.js|interactions\.js|PHOTO-CREDITS\.txt|[\w-]{1,90}\.(jpg|webp))$/.test(
+        /^(?:[a-z0-9-]{1,90}\.html|style\.css|cart\.js|payments\.js|interactions\.js|PHOTO-CREDITS\.txt|[\w-]{1,90}\.(jpg|webp))$/.test(
           path,
         ) && typeof value === "string",
         "Invalid static file.",
       );
     }
+    for (const [, data] of entries) binary(data);
     const digest = await sha(utf(JSON.stringify(request)));
     id = action === "review" ? crypto.randomUUID() : approval;
     requireOK(
@@ -107,6 +129,31 @@ export async function release(req, env, call = fetch) {
     );
     const branch = "saqven-" + id.replaceAll("-", "").slice(0, 20);
     let git, cf, zone, sub, visibility;
+    if (netlify) {
+      requireOK(
+        typeof netlify.token === "string" && netlify.token.length > 0,
+        "Netlify token required.",
+      );
+      await api(call, "https://api.netlify.com/api/v1/accounts", netlify.token);
+    }
+    const teamQuery = vercel?.team
+      ? "?teamId=" + encodeURIComponent(vercel.team)
+      : "";
+    if (vercel) {
+      requireOK(
+        typeof vercel.token === "string" &&
+          vercel.token.length > 0 &&
+          (!vercel.team || /^team_[a-zA-Z0-9]+$/.test(vercel.team)),
+        "Vercel token or team ID invalid.",
+      );
+      await api(
+        call,
+        vercel.team
+          ? "https://api.vercel.com/v2/teams/" + encodeURIComponent(vercel.team)
+          : "https://api.vercel.com/v2/user",
+        vercel.token,
+      );
+    }
     if (github) {
       requireOK(
         /^[\w-]+\/[\w.-]+$/.test(github.repo) &&
@@ -192,6 +239,7 @@ export async function release(req, env, call = fetch) {
       files: entries.length,
       revision,
       domain: cloud?.domain || "",
+      extra: netlify ? "Netlify new site" : vercel ? "Vercel new project" : "",
     };
     const seal = await sha(utf(digest + JSON.stringify(summary)));
     if (action === "review") {
@@ -219,6 +267,73 @@ export async function release(req, env, call = fetch) {
       "Review expired, changed or already submitted. Check your provider before retrying.",
     );
     consumed = true;
+    if (netlify) {
+      const r = await call("https://api.netlify.com/api/v1/sites", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + netlify.token,
+          "Content-Type": "application/zip",
+        },
+        body: staticZip(entries.map(([name, value]) => [name, binary(value)])),
+        redirect: "error",
+        signal: AbortSignal.timeout(40000),
+      });
+      requireOK(r.ok, "Netlify deployment request failed.");
+      const data = await r.json();
+      receipt.netlify = String(data.id || "");
+      const href = data.ssl_url || data.url;
+      if (
+        typeof href === "string" &&
+        /^https:\/\/[a-z0-9-]+\.netlify\.app\/?$/i.test(href)
+      )
+        receipt.url = href;
+      receipt.state = "submitted";
+    }
+    if (vercel) {
+      const assets = [];
+      for (const [file, value] of entries) {
+        const raw = binary(value);
+        const hash = Array.from(
+          new Uint8Array(await crypto.subtle.digest("SHA-1", raw)),
+          (b) => b.toString(16).padStart(2, "0"),
+        ).join("");
+        const r = await call("https://api.vercel.com/v2/files" + teamQuery, {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + vercel.token,
+            "Content-Type": "application/octet-stream",
+            "x-vercel-digest": hash,
+          },
+          body: raw,
+          redirect: "error",
+          signal: AbortSignal.timeout(30000),
+        });
+        requireOK(r.ok, "Vercel file upload failed.");
+        assets.push({ file, sha: hash, size: raw.length });
+      }
+      const data = await api(
+        call,
+        "https://api.vercel.com/v13/deployments" + teamQuery,
+        vercel.token,
+        "POST",
+        {
+          name: branch,
+          files: assets,
+          projectSettings: {
+            framework: null,
+            buildCommand: null,
+            outputDirectory: null,
+          },
+        },
+      );
+      receipt.vercel = String(data.id || "");
+      if (
+        typeof data.url === "string" &&
+        /^[a-z0-9.-]+\.vercel\.app$/i.test(data.url)
+      )
+        receipt.url = "https://" + data.url;
+      receipt.state = data.readyState || "submitted";
+    }
     if (git) {
       const tree = [];
       for (const [path, content] of entries) {

@@ -1,3 +1,117 @@
+const sqNonce =
+  document.currentScript.nonce || crypto.randomUUID().replaceAll("-", "");
+document.addEventListener("click", (event) => {
+  const b = event.target.closest("button[data-sq],a[data-sq],strong[data-sq]");
+  if (!b || b.disabled) return;
+  switch (b.dataset.sq) {
+    case "home": {
+      location.assign("/");
+      break;
+    }
+    case "plans": {
+      plans();
+      break;
+    }
+    case "profile": {
+      profile();
+      break;
+    }
+    case "undo": {
+      step(-1);
+      break;
+    }
+    case "redo": {
+      step(1);
+      break;
+    }
+    case "versions": {
+      versions();
+      break;
+    }
+    case "export": {
+      pack();
+      break;
+    }
+    case "publish": {
+      publish();
+      break;
+    }
+    case "chat": {
+      tab(false);
+      break;
+    }
+    case "new": {
+      newIntent = false;
+      newChat();
+      break;
+    }
+    case "design": {
+      tab(true);
+      break;
+    }
+    case "close-mobile": {
+      mobile(false);
+      break;
+    }
+    case "send": {
+      sendChat();
+      break;
+    }
+    case "stop": {
+      requestController.abort();
+      break;
+    }
+    case "open-mobile": {
+      mobile(true);
+      break;
+    }
+    case "preview": {
+      view(false);
+      break;
+    }
+    case "pick": {
+      picking = !picking;
+      view(false);
+      break;
+    }
+    case "source": {
+      view(true);
+      break;
+    }
+    case "reset": {
+      render();
+      break;
+    }
+    case "fullscreen": {
+      document.fullscreenElement
+        ? document.exitFullscreen()
+        : $("work").requestFullscreen();
+      break;
+    }
+    case "close": {
+      D.close();
+      break;
+    }
+    case "start": {
+      newChat();
+      break;
+    }
+    case "idea": {
+      example(b, true);
+      break;
+    }
+    case "example": {
+      example(b);
+      break;
+    }
+    case "restore": {
+      const index = Number(b.dataset.index);
+      if (Number.isInteger(index) && p.log[index])
+        review(p.log[index].site, "Restore v" + (index + 1));
+      break;
+    }
+  }
+});
 const clone = structuredClone,
   uid = () => crypto.randomUUID(),
   frame = document.querySelector("iframe"),
@@ -15,7 +129,7 @@ const current = () => p.log[p.at].site,
   chosen = (s) => list(s).find((b) => b.id === sel) || s[pg][0];
 function dialog(title, html) {
   D.innerHTML =
-    '<button style="float:right" aria-label="Close dialog" onclick="D.close()">×</button><small>SAQVEN &nbsp; / &nbsp; STUDIO 02</small><h3 id=dialogTitle>' +
+    '<button style="float:right" aria-label="Close dialog" data-sq="close">×</button><small>SAQVEN &nbsp; / &nbsp; STUDIO 02</small><h3 id=dialogTitle>' +
     esc(title) +
     "</h3>" +
     html;
@@ -195,7 +309,7 @@ function versions() {
     p.log
       .map(
         (x, i) =>
-          `<p>v${i + 1} · ${new Date(x.time).toLocaleString()}<br>${esc(x.note)} <button onclick="review(p.log[${i}].site,'Restore v${i + 1}')">Compare & restore</button></p>`,
+          `<p>v${i + 1} · ${new Date(x.time).toLocaleString()}<br>${esc(x.note)} <button data-sq="restore" data-index="${i}">Compare & restore</button></p>`,
       )
       .reverse()
       .join(""),
@@ -232,11 +346,34 @@ function navigate(v) {
 }
 $("page").onchange = (e) => navigate(e.target.value);
 onmessage = (e) => {
-  if(e.source===frame.contentWindow && e.data?.pageDownload && current().features?.download){
-    return download("page.txt",current()[pg].filter(b=>!b.hidden).map(b=>b.title+"\n"+b.body).join("\n\n"))
+  if (
+    e.source === frame.contentWindow &&
+    e.data?.pageDownload &&
+    current().features?.download
+  ) {
+    return download(
+      "page.txt",
+      current()
+        [pg].filter((b) => !b.hidden)
+        .map((b) => b.title + "\n" + b.body)
+        .join("\n\n"),
+    );
   }
-  if(e.source===frame.contentWindow && typeof e.data==="string" && /^(https:|mailto:)/.test(e.data) && current()[pg].some(b=>b.link===e.data) && linkOK(e.data)){
-    return dialog("External destination",'<p>Check the destination before opening.</p><a target="_blank" rel="noopener noreferrer" href="'+esc(e.data)+'">'+esc(e.data)+'</a>')
+  if (
+    e.source === frame.contentWindow &&
+    typeof e.data === "string" &&
+    /^(https:|mailto:)/.test(e.data) &&
+    current()[pg].some((b) => b.link === e.data) &&
+    linkOK(e.data)
+  ) {
+    return dialog(
+      "External destination",
+      '<p>Check the destination before opening.</p><a target="_blank" rel="noopener noreferrer" href="' +
+        esc(e.data) +
+        '">' +
+        esc(e.data) +
+        "</a>",
+    );
   }
   if (
     e.source === frame.contentWindow &&
@@ -276,14 +413,19 @@ function render() {
   $("cv").classList.toggle("on", coding);
   $("pv").classList.toggle("on", !coding);
   $("pick").textContent = picking ? "Edit on" : "Test links";
-  $("pick").title="Turn Edit off to follow page links. Turn Edit on to edit them.";
+  $("pick").title =
+    "Turn Edit off to follow page links. Turn Edit on to edit them.";
   $("pick").classList.toggle("on", picking);
   if (coding) source();
   else
     frame.srcdoc =
       '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: ' +
       location.origin +
-      "; style-src 'unsafe-inline'; script-src 'nonce-preview'\"><script nonce=\"preview\">const pick=" +
+      "; connect-src 'self'; style-src 'unsafe-inline'; script-src 'nonce-" +
+      sqNonce +
+      '\'"><script nonce="' +
+      sqNonce +
+      '">const pick=' +
       picking +
       ';onmessage=e=>{if(e.source!==parent)return;let {id,key,value}=e.data;let section=id==="header"?document.querySelector("header"):Array.from(document.querySelectorAll("section")).find(x=>x.dataset.id===id);if(!section)return;if(key==="position"||key==="light")section.style.setProperty(key==="light"?"--light":"--pos",Number(value)+"%");if(["title","body","button"].includes(key)){let node=section.querySelector(key==="title"?"strong,h1,h2":key==="body"?"p":"a");if(node)node.textContent=value}};onclick=e=>{if(e.target.closest("button,dialog,summary,input,textarea"))return;let a=e.target.closest("a"),b=e.target.closest("section,header");if(a)e.preventDefault();if(a&&(!pick||a.closest("header")))return parent.postMessage(a.getAttribute("href"),"*");if(b&&pick)parent.postMessage({select:b.dataset.id||"header",key:a?"button":e.target.tagName==="P"?"body":e.target.closest("h1,h2,strong,small")?"title":b.querySelector("img")?"image":"title"},"*")}</script>' +
       (picking
@@ -386,7 +528,7 @@ function inspect() {
     (head
       ? ""
       : '<label>Replace photo<input name=image id=image type=file accept="image/png,image/jpeg,image/webp"></label>') +
-    "<button class=prime>Save changes</button><button type=button onclick=render()>Reset</button>";
+    "<button class=prime>Save changes</button><button type=button data-sq=reset>Reset</button>";
   if (!head && b.id.startsWith("item")) {
     const label = document.createElement("label");
     label.textContent = "Price in INR per listed unit (optional)";
@@ -409,8 +551,8 @@ function inspect() {
       "</select>";
     $("image").parentNode.before(library);
   }
-  const finder=head?null:photoSearch(b,s)
-  if(finder)$("image").parentNode.after(finder)
+  const finder = head ? null : photoSearch(b, s);
+  if (finder) $("image").parentNode.after(finder);
   if (!head && b.image) {
     $("fields")
       .querySelector("button")
@@ -448,11 +590,12 @@ function inspect() {
       a.light = Number(data.get("light"));
     }
     if (data.get("photo") && isPhoto(data.get("photo"))) {
-      delete a.credit; a.image = data.get("photo");
+      delete a.credit;
+      a.image = data.get("photo");
       a.alt = produce.find(([k]) => k + ".jpg" === a.image)[1];
     }
-    const upload=$("image")?.files[0]
-    const selected=finder?.selection
+    const upload = $("image")?.files[0];
+    const selected = finder?.selection;
     let f = upload || selected?.file;
     if (f) {
       if (f.size > 4000000 || !/^image\/(png|jpeg|webp)$/.test(f.type))
@@ -466,8 +609,11 @@ function inspect() {
       c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
       a.image = c.toDataURL("image/webp", 0.8);
       im.close();
-      delete a.credit
-      if(!upload && selected){a.credit=selected.credit;a.alt=selected.title}
+      delete a.credit;
+      if (!upload && selected) {
+        a.credit = selected.credit;
+        a.alt = selected.title;
+      }
     }
     if (b.id.startsWith("item")) {
       const twin = x[pg === "home" ? "more" : "home"].find(
@@ -476,7 +622,9 @@ function inspect() {
       if (twin) {
         for (const k of [
           "price",
-          ...(x.kind === "Grocery" ? ["title", "body", "image", "alt","credit"] : []),
+          ...(x.kind === "Grocery"
+            ? ["title", "body", "image", "alt", "credit"]
+            : []),
         ])
           if (a[k] !== b[k]) {
             if (twin.locked)
@@ -488,7 +636,10 @@ function inspect() {
           }
       }
     }
-    if(a.button&&!a.link)throw Error("Give the button an HTTPS link, mailto address, index.html or more.html.")
+    if (a.button && !a.link)
+      throw Error(
+        "Give the button an HTTPS link, mailto address, index.html or more.html.",
+      );
     await commit(x, "Edited " + b.title, base);
   };
   if (!head)
@@ -561,7 +712,7 @@ function review(s, note, base = p.stamp) {
       (changes.length
         ? "<button id=accept class=prime>Accept changes</button>"
         : "No difference") +
-      '<button onclick="D.close()">Discard</button>',
+      '<button data-sq="close">Discard</button>',
   );
   if ($("accept"))
     $("accept").onclick = async () => {
@@ -897,7 +1048,7 @@ async function pack() {
   let v = p.at + 1,
     f = files(current()),
     out = {};
-  auditSite(current(),f);
+  auditSite(current(), f);
   for (let [name, data] of Object.entries(f))
     out[name] = /\.(webp|jpg)$/.test(name)
       ? await bytes(data)
@@ -985,7 +1136,10 @@ function editCopy(f, key) {
     versions.value = history.length - 1;
     menu.onchange();
   }
-  menu.onchange = () => {input.readOnly=menu.value.endsWith(".js");input.value=working[menu.value]};
+  menu.onchange = () => {
+    input.readOnly = menu.value.endsWith(".js");
+    input.value = working[menu.value];
+  };
   input.oninput = () => {
     working[menu.value] = input.value;
     $("notice").textContent = "Unsaved copy";
@@ -1000,12 +1154,20 @@ function editCopy(f, key) {
   };
   function check() {
     for (let [n, v] of Object.entries(working)) {
-      if (Object.hasOwn(base,n)&&v===base[n]) continue;
-      if(n.endsWith(".js"))throw Error("Generated scripts are read-only in source copies.");
-      if(n.endsWith(".html")&&typeof v==="string"&&Object.hasOwn(base,n)){
-        for(const tag of base[n].match(/<script src="(?:cart|interactions)\.js"><\/script>|<form class="sq-tools" id="sq-mail"[^>]*>/g)||[]){
-          if(!v.includes(tag))throw Error("Keep generated behavior tags intact.")
-          v=v.replace(tag,"")
+      if (Object.hasOwn(base, n) && v === base[n]) continue;
+      if (n.endsWith(".js"))
+        throw Error("Generated scripts are read-only in source copies.");
+      if (
+        n.endsWith(".html") &&
+        typeof v === "string" &&
+        Object.hasOwn(base, n)
+      ) {
+        for (const tag of base[n].match(
+          /<script src="(?:cart|interactions)\.js"><\/script>|<form class="sq-tools" id="sq-mail"[^>]*>/g,
+        ) || []) {
+          if (!v.includes(tag))
+            throw Error("Keep generated behavior tags intact.");
+          v = v.replace(tag, "");
         }
       }
       if (

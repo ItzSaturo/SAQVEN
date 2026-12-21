@@ -61,15 +61,6 @@ export async function session(req, env) {
       ).first()
     : null;
 }
-export async function reserve(env, id) {
-  const day = new Date().toISOString().slice(0, 10);
-  return !!(await sql(
-    env,
-    "INSERT INTO usage(day,account) VALUES (?,?) ON CONFLICT(day,account) DO UPDATE SET count=count+1 WHERE count<5 RETURNING count",
-    day,
-    id,
-  ).first());
-}
 export async function auth(req, env, request = fetch) {
   const { pathname, origin, searchParams: q } = new URL(req.url);
   const headers = new Headers({
@@ -88,11 +79,31 @@ export async function auth(req, env, request = fetch) {
       env[k.toUpperCase() + "_CLIENT_ID"]?.trim() &&
       env[k.toUpperCase() + "_CLIENT_SECRET"]?.trim(),
   );
-  if (pathname === "/api/account")
+  if (pathname === "/api/account") {
+    const user = await session(req, env);
+    let plan = "Free";
+    let validUntil = 0;
+    if (user && env.DB) {
+      try {
+        const subscription = await sql(
+          env,
+          "SELECT plan,valid_until FROM subscriptions WHERE account=? AND valid_until>?",
+          user.id,
+          Date.now(),
+        ).first();
+        if (subscription) {
+          plan = subscription.plan;
+          validUntil = Number(subscription.valid_until);
+        }
+      } catch {}
+    }
     return Response.json(
       {
-        user: await session(req, env),
-        enabled, releases:env.LOCAL_ONLY===true||env.ENABLE_RELEASES==="yes",
+        user,
+        plan,
+        validUntil,
+        enabled,
+        releases: env.LOCAL_ONLY === true || env.ENABLE_RELEASES === "yes",
         local: env.LOCAL_ONLY === true,
         ai:
           (env.ENABLE_AI === "yes" && !!env.AI) ||
@@ -100,6 +111,7 @@ export async function auth(req, env, request = fetch) {
       },
       { headers },
     );
+  }
   if (
     pathname === "/auth/logout" &&
     req.method === "POST" &&
@@ -154,39 +166,64 @@ export async function auth(req, env, request = fetch) {
     !state ||
     q.get("state") !== state ||
     !q.get("code") ||
-    !(Date.now() - Number(time) < 600000)
+    !Number.isSafeInteger(Number(time)) ||
+    Number(time) > Date.now() ||
+    Date.now() - Number(time) >= 600000
   )
     return redirect("/studio#auth-error");
-  let stage="token";
+  let stage = "token";
   try {
     const json = async (url, options) => {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 12000);
       try {
         const r = await request(url, {
-          ...options, redirect: "error", signal: controller.signal
+          ...options,
+          redirect: "error",
+          signal: controller.signal,
         });
         const data = await r.json().catch(() => null);
         if (!r.ok || !data || data.error) {
           if (stage === "token") {
             const code = data?.error;
-            if (["invalid_client","incorrect_client_credentials","unauthorized_client"].includes(code)) stage="client";
-            else if (["invalid_grant","bad_verification_code"].includes(code)) stage="grant";
-            else if (["redirect_uri_mismatch","redirect_uri_invalid"].includes(code)) stage="redirect";
-            else if (code==="invalid_request") stage="request";
-            else if (r.status===429 || r.status>=500) stage="busy";
+            if (
+              [
+                "invalid_client",
+                "incorrect_client_credentials",
+                "unauthorized_client",
+              ].includes(code)
+            )
+              stage = "client";
+            else if (["invalid_grant", "bad_verification_code"].includes(code))
+              stage = "grant";
+            else if (
+              ["redirect_uri_mismatch", "redirect_uri_invalid"].includes(code)
+            )
+              stage = "redirect";
+            else if (code === "invalid_request") stage = "request";
+            else if (r.status === 429 || r.status >= 500) stage = "busy";
           }
           throw Error("Provider rejected request");
         }
         return data;
       } catch (error) {
-        if(stage==="token" && (controller.signal.aborted || error instanceof TypeError)) stage="network";
+        if (
+          stage === "token" &&
+          (controller.signal.aborted || error instanceof TypeError)
+        )
+          stage = "network";
         throw error;
-      } finally { clearTimeout(timer) }
+      } finally {
+        clearTimeout(timer);
+      }
     };
     let { access_token } = await json(token, {
       method: "POST",
-      headers: { Accept: "application/json", "Content-Type":"application/x-www-form-urlencoded", "User-Agent":"SAQVEN-Studio" },
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/x-www-form-urlencoded",
+        "User-Agent": "SAQVEN-Studio",
+      },
       body: new URLSearchParams({
         grant_type: "authorization_code",
         code: q.get("code"),
@@ -197,7 +234,7 @@ export async function auth(req, env, request = fetch) {
       }).toString(),
     });
     if (!access_token) throw Error();
-    stage="profile";
+    stage = "profile";
     let data = await json(profile, {
       headers: {
         Authorization: "Bearer " + access_token,
@@ -207,7 +244,7 @@ export async function auth(req, env, request = fetch) {
     });
     let sub = provider === "github" ? data.id : data.sub;
     if (!sub) throw Error();
-    stage="database";
+    stage = "database";
     let user = await sql(
       env,
       "INSERT INTO accounts VALUES (?,?,?,?) ON CONFLICT(provider,sub) DO UPDATE SET name=excluded.name RETURNING id",
@@ -216,27 +253,28 @@ export async function auth(req, env, request = fetch) {
       String(sub),
       String(data.name || data.login || "Creator").slice(0, 60),
     ).first();
-    await issue(req,env,user.id,headers);
+    await issue(req, env, user.id, headers);
     return redirect("/studio");
   } catch {
-    return redirect("/studio#auth-error-"+stage);
+    return redirect("/studio#auth-error-" + stage);
   }
 }
 
-export {hash,set,key,cookie};export async function issue(req,env,id,headers){
-    let sid = random();
-    await sql(
-      env,
-      "DELETE FROM sessions WHERE expires<=? OR hash=?",
-      Date.now(),
-      await hash(cookie(req, key(req, "sid"))),
-    ).run();
-    await sql(
-      env,
-      "INSERT INTO sessions VALUES(?,?,?)",
-      await hash(sid),
-      id,
-      Date.now() + 604800000,
-    ).run();
-    headers.append("set-cookie", set(req, "sid", sid, 604800));
+export { hash, set, key, cookie };
+export async function issue(req, env, id, headers) {
+  let sid = random();
+  await sql(
+    env,
+    "DELETE FROM sessions WHERE expires<=? OR hash=?",
+    Date.now(),
+    await hash(cookie(req, key(req, "sid"))),
+  ).run();
+  await sql(
+    env,
+    "INSERT INTO sessions VALUES(?,?,?)",
+    await hash(sid),
+    id,
+    Date.now() + 604800000,
+  ).run();
+  headers.append("set-cookie", set(req, "sid", sid, 604800));
 }

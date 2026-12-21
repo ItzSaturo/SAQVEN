@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SAQVEN Studio 19</title>
+    <link rel="stylesheet" href="/builder.css" />
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="/">SAQVEN<span>✳</span></a
+      ><span id="projectname">Workspace</span
+      ><span id="saveflag" role="status">Local draft</span>
+      <div class="spacer"></div>
+      <button id="usage">AI usage</button><button id="versions">History</button
+      ><button id="projects">Projects</button
+      ><button id="save">Save project</button
+      ><button id="undo" aria-label="Undo">↶</button
+      ><button id="redo" aria-label="Redo">↷</button
+      ><button id="export">Export</button
+      ><button id="publish" class="primary">Publish ↗</button
+      ><a id="account" href="/studio#login">Sign in</a>
+    </header>
+    <main>
+      <aside class="chat">
+        <div class="heading">
+          <h2>Build</h2>
+          <button id="new">+ New</button>
+        </div>
+        <div id="feed" aria-live="polite">
+          <p>
+            Describe your website. Choose how many pages you need, then generate
+            an AI plan or an editable local outline.
+          </p>
+        </div>
+        <form id="compose">
+          <label for="prompt">Describe your idea</label
+          ><textarea
+            id="prompt"
+            maxlength="6000"
+            rows="5"
+            placeholder="Build a cinematic photography portfolio with a gallery and contact page…"
+          ></textarea>
+          <div class="row">
+            <label
+              >Pages
+              <input
+                id="count"
+                type="number"
+                min="1"
+                max="24"
+                value="3" /></label
+            ><label
+              >Engine
+              <select id="mode">
+                <option value="ai">Workers AI</option>
+                <option value="local">Local outline</option>
+              </select></label
+            >
+          </div>
+          <button id="generate" class="primary">Generate site plan</button
+          ><button type="button" id="expand">AI refine current page</button
+          ><button type="button" id="batch">Refine all pages</button
+          ><button type="button" id="stop" hidden>
+            Stop after current request
+          </button>
+        </form>
+        <p class="small">
+          Changes save on this device. Use Save project to sync. Each AI page
+          refinement uses allowance. Local outlines contain editable
+          placeholders.
+        </p>
+      </aside>
+      <section class="work">
+        <div class="bar">
+          <select id="page" aria-label="Page"></select
+          ><button id="addpage">+ Page</button
+          ><button id="managepage">Page settings</button>
+          <div class="spacer"></div>
+          <button id="previewmode">Preview</button
+          ><button id="codemode">Code</button
+          ><select id="device" aria-label="Device">
+            <option value="100%">Desktop</option>
+            <option value="768px">Tablet</option>
+            <option value="390px">Phone</option>
+          </select>
+        </div>
+        <div class="canvas">
+          <iframe
+            title="Isolated website preview"
+            id="frame"
+            sandbox="allow-scripts"
+          ></iframe>
+          <div id="codeview" hidden>
+            <select id="file" aria-label="Source file"></select>
+            <pre id="code"></pre>
+          </div>
+        </div>
+        <div class="bottom">
+          <button id="checks">Site checks</button><span id="checkcount"></span
+          ><span class="spacer"></span><a href="/studio">Classic Studio</a>
+        </div>
+      </section>
+      <aside class="inspector">
+        <div class="heading">
+          <h2>Design</h2>
+          <button id="addsection">+ Section</button>
+        </div>
+        <label>Site name<input id="name" maxlength="100" /></label>
+        <div class="colors">
+          <label>Background<input type="color" id="bg" /></label
+          ><label>Text<input type="color" id="fg" /></label
+          ><label>Accent<input type="color" id="accent" /></label>
+        </div>
+        <label
+          >Animation<select id="motion">
+            <option value="yes">On</option>
+            <option value="no">Off</option>
+          </select></label
+        ><label
+          >Typography<select id="font">
+            <option value="sans">Sans serif</option>
+            <option value="serif">Serif</option>
+          </select></label
+        >
+        <hr />
+        <label>Selected section<select id="section"></select></label>
+        <form id="edit">
+          <label>Heading<input id="title" maxlength="160" /></label
+          ><label
+            >Text<textarea
+              id="body"
+              maxlength="1800"
+              rows="5"
+            ></textarea></label
+          ><label
+            >Component<select id="type">
+              <option>hero</option>
+              <option>text</option>
+              <option>cards</option>
+              <option>gallery</option>
+              <option>faq</option>
+              <option>contact</option>
+              <option>products</option>
+            </select></label
+          ><label
+            >Layout<select id="layout">
+              <option>stack</option>
+              <option>split</option>
+              <option>wide</option>
+            </select></label
+          ><label
+            >Alignment<select id="align">
+              <option>left</option>
+              <option>center</option>
+            </select></label
+          ><label>Button label<input id="button" maxlength="60" /></label
+          ><label>Link page<select id="target"></select></label
+          ><label>Contact email<input id="email" type="email" /></label
+          ><label
+            >Card / FAQ items (one per line, title | description)<textarea
+              id="items"
+              rows="4"
+            ></textarea></label
+          ><label
+            >Image upload<input
+              id="image"
+              type="file"
+              accept="image/jpeg,image/png,image/webp" /></label
+          ><label>Image attribution<input id="credit" maxlength="800" /></label
+          ><button type="button" id="searchimage">Find licensed image</button
+          ><button type="button" id="removeimage">Remove image</button
+          ><button class="primary">Apply changes</button>
+        </form>
+        <div class="row">
+          <button id="up">↑ Move</button><button id="down">↓ Move</button
+          ><button id="remove">Remove</button>
+        </div>
+      </aside>
+    </main>
+    <dialog id="dialog">
+      <div class="heading">
+        <h2 id="dialogtitle"></h2>
+        <button id="close">×</button>
+      </div>
+      <div id="dialogbody"></div>
+    </dialog>
+    <script src="/zip.js"></script>
+    <script type="module" src="/builder.js"></script>
+  </body>
+</html>
