@@ -6,7 +6,7 @@
   "workers_dev":true,
   "preview_urls":false,
   "assets":{"directory":"./dist","binding":"ASSETS","html_handling":"none","run_worker_first":true},
-  "d1_databases":[{"binding":"DB","database_name":"saqven-online","database_id":"00000000-0000-0000-0000-000000000000"}],
+  "d1_databases":[{"binding":"DB","database_name":"saqven-online","database_id":"17999953-ed95-44b6-8fd4-09efbc51a5de"}],
   "ai":{"binding":"AI"},
   "triggers":{"crons":["17 2 * * *"]},
   "vars":{"ENABLE_AI":"yes","ENABLE_RELEASES":"yes","DAILY_AI_LIMIT":"20","DAILY_USER_LIMIT":"5"}
